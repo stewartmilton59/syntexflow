@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}404 - Page Not Found{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row min-vh-100 align-items-center">
+        <div class="col-md-6 mx-auto text-center">
+            <div class="error-page">
+                <div class="error-icon mb-4">
+                    <i class="fas fa-search fa-5x text-info"></i>
+                </div>
+                <h1 class="display-1 fw-bold text-info">404</h1>
+                <h2 class="mb-4">Page Not Found</h2>
+                <p class="text-muted mb-4">
+                    Sorry, the page you are looking for could not be found.
+                    It might have been moved, deleted, or never existed.
+                </p>
+                <div class="error-actions">
+                    <a href="{% url 'sales:pos_view' %}" class="btn btn-primary">
+                        <i class="fas fa-home me-2"></i>Back to POS
+                    </a>
+                    <button onclick="history.back()" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Go Back
+                    </button>
+                </div>
+                <div class="mt-4">
+                    <p class="small text-muted">
+                        Error Code: 404 | Page Not Found<br>
+                        Please check the URL and try again.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .error-page {
+        padding: 40px;
+        background: var(--card-bg);
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(77,16,24,0.1);
+    }
+    .error-icon i {
+        color: #0E2F54;
+    }
+    .display-1 {
+        font-size: 6rem;
+        font-weight: 700;
+    }
+    .error-actions .btn {
+        margin: 0 5px;
+        padding: 10px 25px;
+    }
+</style>
+{% endblock %}

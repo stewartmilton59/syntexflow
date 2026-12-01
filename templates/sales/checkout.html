@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load humanize crispy_forms_tags %}
+
+{% block title %}Checkout - SyntexFlow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i class="fas fa-cash-register text-primary me-2"></i>Checkout
+            </h2>
+            <p class="text-muted mb-0">{{ cart.items|length }} item{{ cart.items|length|pluralize }} in the cart</p>
+        </div>
+        <a href="{% url 'sales:pos_table' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to POS
+        </a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="row">
+            <div class="col-lg-7">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Order Summary</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th class="text-center">Qty</th>
+                                        <th class="text-end">Unit Price</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in cart.items %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ item.product_name }}</strong>
+                                            {% if item.batch_number %}
+                                                <br><small class="text-muted">Batch: {{ item.batch_number }}</small>
+                                            {% endif %}
+                                            {% if item.expiry_date %}
+                                                <br><small class="text-muted">Exp: {{ item.expiry_date }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">{{ item.quantity }}</td>
+                                        <td class="text-end">TZS {{ item.unit_price|floatformat:2|intcomma }}</td>
+                                        <td class="text-end"><strong>TZS {{ item.subtotal|floatformat:2|intcomma }}</strong></td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            Your cart is empty.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <th colspan="3" class="text-end">Total</th>
+                                        <th class="text-end">TZS {{ total|floatformat:2|intcomma }}</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-credit-card me-2"></i>Payment</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-info">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+
+                        {{ form|crispy }}
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg" {% if not cart.items %}disabled{% endif %}>
+                        <i class="fas fa-check-circle me-1"></i> Complete Sale
+                    </button>
+                    <a href="{% url 'sales:pos_table' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

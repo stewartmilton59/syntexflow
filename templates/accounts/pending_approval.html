@@ -1,0 +1,721 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Account Pending Approval - SyntexFlow{% endblock %}
+
+{% block auth_content %}
+<style>
+    /* ── Import Classic Serif Font ── */
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
+
+    /* ── Reset / Base ── */
+    .pending-wrapper *,
+    .pending-wrapper *::before,
+    .pending-wrapper *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    .pending-wrapper {
+        --color-navy: #1a2a3a;
+        --color-navy-light: #2c4056;
+        --color-gold: #b8860b;
+        --color-gold-light: #d4a843;
+        --color-gold-pale: #f5efe0;
+        --color-cream: #fcf9f2;
+        --color-ivory: #faf7f0;
+        --color-charcoal: #2d2d2d;
+        --color-slate: #5a6a7a;
+        --color-border: #e8e0d4;
+        --shadow-sm: 0 2px 8px rgba(26, 42, 58, 0.06);
+        --shadow-md: 0 8px 32px rgba(26, 42, 58, 0.10);
+        --shadow-lg: 0 16px 56px rgba(26, 42, 58, 0.14);
+        --radius: 14px;  /* slightly larger radius */
+        --transition: 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* ── Background ── */
+    .pending-wrapper .pending-bg {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1.5rem;
+        background: var(--color-cream);
+        background-image:
+            radial-gradient(ellipse at 20% 50%, rgba(184, 134, 11, 0.04) 0%, transparent 60%),
+            radial-gradient(ellipse at 80% 50%, rgba(26, 42, 58, 0.03) 0%, transparent 60%);
+        position: relative;
+        overflow: hidden;
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* ── Decorative Ornaments ── */
+    .pending-wrapper .ornament-top {
+        position: absolute;
+        top: -80px;
+        right: -80px;
+        width: 320px;
+        height: 320px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(184, 134, 11, 0.06) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .pending-wrapper .ornament-bottom {
+        position: absolute;
+        bottom: -100px;
+        left: -100px;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(26, 42, 58, 0.04) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    /* ── Card (ENLARGED) ── */
+    .pending-wrapper .pending-card {
+        max-width: 580px;   /* was 440px – increased for more presence */
+        width: 100%;
+        background: var(--color-ivory);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-md), 0 1px 2px rgba(0, 0, 0, 0.02);
+        border: 1px solid rgba(232, 224, 212, 0.5);
+        backdrop-filter: blur(2px);
+        position: relative;
+        z-index: 2;
+        transition: box-shadow var(--transition), transform var(--transition);
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+        animation: cardEntry 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .pending-wrapper .pending-card:hover {
+        box-shadow: var(--shadow-lg), 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    @keyframes cardEntry {
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* ── Header ── */
+    .pending-wrapper .card-header {
+        padding: 2.25rem 2.5rem 0.75rem 2.5rem;  /* increased horizontal padding */
+        text-align: center;
+        position: relative;
+    }
+
+    .pending-wrapper .card-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 56px;        /* slightly longer */
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+        border-radius: 2px;
+    }
+
+    /* ── Icon ── */
+    .pending-wrapper .icon-ring {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 80px;        /* larger */
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--color-gold-pale), #f5ede0);
+        border: 1.5px solid rgba(184, 134, 11, 0.2);
+        margin-bottom: 1rem;
+        position: relative;
+        box-shadow: 0 0 0 0 rgba(184, 134, 11, 0.2);
+        animation: ringPulse 2.8s ease-in-out infinite;
+    }
+
+    .pending-wrapper .icon-ring i {
+        font-size: 32px;    /* larger icon */
+        color: var(--color-gold);
+        animation: tiltSway 4.5s ease-in-out infinite;
+    }
+
+    @keyframes ringPulse {
+        0%,
+        100% {
+            box-shadow: 0 0 0 0 rgba(184, 134, 11, 0.18);
+        }
+        50% {
+            box-shadow: 0 0 0 16px rgba(184, 134, 11, 0);
+        }
+    }
+
+    @keyframes tiltSway {
+        0%,
+        100% {
+            transform: rotate(0deg);
+        }
+        30% {
+            transform: rotate(-6deg);
+        }
+        70% {
+            transform: rotate(6deg);
+        }
+    }
+
+    /* ── Typography ── */
+    .pending-wrapper .card-title {
+        font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+        font-weight: 700;
+        font-size: 1.85rem;   /* larger title */
+        letter-spacing: -0.01em;
+        color: var(--color-navy);
+        margin-bottom: 0.4rem;
+        line-height: 1.2;
+    }
+
+    .pending-wrapper .card-subtitle {
+        font-size: 0.95rem;   /* slightly larger */
+        color: var(--color-slate);
+        line-height: 1.6;
+        max-width: 380px;
+        margin: 0 auto;
+        font-weight: 400;
+    }
+
+    /* ── Notice Banner ── */
+    .pending-wrapper .notice-banner {
+        margin: 0 1.75rem 0 1.75rem;  /* more margin to match padding */
+        padding: 0.8rem 1.2rem;
+        background: var(--color-gold-pale);
+        border-radius: 8px;
+        border-left: 4px solid var(--color-gold);
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        font-size: 0.82rem;
+        color: #6b5a3a;
+        line-height: 1.5;
+        opacity: 0;
+        animation: fadeStagger 0.5s ease 0.15s forwards;
+    }
+
+    .pending-wrapper .notice-banner i {
+        color: var(--color-gold);
+        font-size: 0.9rem;
+        margin-top: 0.1rem;
+        flex-shrink: 0;
+    }
+
+    /* ── Body ── */
+    .pending-wrapper .card-body {
+        padding: 1.5rem 2.25rem 2.25rem 2.25rem;  /* increased padding */
+    }
+
+    /* ── Details Block ── */
+    .pending-wrapper .details-label {
+        font-size: 0.7rem;   /* slightly larger */
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-slate);
+        margin-bottom: 0.7rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        opacity: 0;
+        animation: fadeStagger 0.5s ease 0.25s forwards;
+    }
+
+    .pending-wrapper .copy-btn {
+        background: none;
+        border: none;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--color-gold);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        transition: color var(--transition), background var(--transition);
+        font-family: 'Inter', sans-serif;
+    }
+
+    .pending-wrapper .copy-btn:hover {
+        color: #9a740a;
+        background: rgba(184, 134, 11, 0.06);
+    }
+
+    .pending-wrapper .copy-btn.copied {
+        color: #2d7a4a;
+    }
+
+    .pending-wrapper .copy-btn.copied:hover {
+        color: #1d5f36;
+        background: rgba(45, 122, 74, 0.08);
+    }
+
+    .pending-wrapper .details-box {
+        background: var(--card-bg);
+        border-radius: 8px;
+        border: 1px solid var(--color-border);
+        padding: 1.1rem 1.4rem;  /* more padding */
+        transition: border-color var(--transition), box-shadow var(--transition);
+        opacity: 0;
+        animation: fadeStagger 0.5s ease 0.3s forwards;
+    }
+
+    .pending-wrapper .details-box:hover {
+        border-color: #d4cabb;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .pending-wrapper .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.95rem;   /* larger text */
+        padding: 0.3rem 0;
+    }
+
+    .pending-wrapper .detail-row:not(:last-child) {
+        border-bottom: 1px solid rgba(232, 224, 212, 0.4);
+        padding-bottom: 0.6rem;
+        margin-bottom: 0.6rem;
+    }
+
+    .pending-wrapper .detail-label-text {
+        color: var(--color-slate);
+        font-weight: 400;
+    }
+
+    .pending-wrapper .detail-value {
+        font-weight: 500;
+        color: var(--color-navy);
+        text-align: right;
+        word-break: break-word;
+        max-width: 60%;
+    }
+
+    /* ── Divider ── */
+    .pending-wrapper .divider-text {
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--color-slate);
+        letter-spacing: 0.04em;
+        opacity: 0.6;
+        margin: 0.8rem 0 0.2rem 0;
+        opacity: 0;
+        animation: fadeStagger 0.5s ease 0.4s forwards;
+    }
+
+    .pending-wrapper .divider-text span {
+        display: inline-block;
+        padding: 0 0.9rem;
+        background: var(--color-ivory);
+        position: relative;
+    }
+
+    .pending-wrapper .divider-text::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: var(--color-border);
+    }
+
+    .pending-wrapper .divider-text-wrap {
+        position: relative;
+    }
+
+    /* ── Button ── */
+    .pending-wrapper .btn-return {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        width: 100%;
+        padding: 0.8rem 1rem;
+        background: transparent;
+        border: 1.5px solid var(--color-border);
+        border-radius: 8px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 500;
+        font-size: 0.95rem;
+        color: var(--color-navy);
+        text-decoration: none;
+        transition: all var(--transition);
+        cursor: pointer;
+        opacity: 0;
+        animation: fadeStagger 0.5s ease 0.45s forwards;
+    }
+
+    .pending-wrapper .btn-return:hover {
+        background: var(--color-navy);
+        border-color: var(--color-navy);
+        color: var(--text-main);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(26, 42, 58, 0.12);
+    }
+
+    .pending-wrapper .btn-return:active {
+        transform: scale(0.97);
+    }
+
+    .pending-wrapper .btn-return i {
+        font-size: 0.8rem;
+        transition: transform var(--transition);
+    }
+
+    .pending-wrapper .btn-return:hover i {
+        transform: translateX(-3px);
+    }
+
+    /* ── Stagger Helpers ── */
+    @keyframes fadeStagger {
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+        .pending-wrapper .pending-card {
+            max-width: 100%;
+            margin: 0 0.5rem;
+        }
+        .pending-wrapper .card-header {
+            padding: 1.75rem 1.5rem 0.5rem 1.5rem;
+        }
+        .pending-wrapper .card-body {
+            padding: 1rem 1.5rem 1.5rem 1.5rem;
+        }
+        .pending-wrapper .card-title {
+            font-size: 1.5rem;
+        }
+        .pending-wrapper .icon-ring {
+            width: 64px;
+            height: 64px;
+        }
+        .pending-wrapper .icon-ring i {
+            font-size: 26px;
+        }
+        .pending-wrapper .notice-banner {
+            margin: 0 1.25rem 0 1.25rem;
+            font-size: 0.76rem;
+            padding: 0.6rem 0.9rem;
+        }
+        .pending-wrapper .details-box {
+            padding: 0.9rem 1rem;
+        }
+        .pending-wrapper .detail-row {
+            font-size: 0.88rem;
+        }
+        .pending-wrapper .btn-return {
+            font-size: 0.88rem;
+            padding: 0.7rem 0.8rem;
+        }
+    }
+
+    /* ── Dark Mode Override (if base supports) ── */
+    .dark .pending-wrapper .pending-bg {
+        background: #0f1a24;
+        background-image:
+            radial-gradient(ellipse at 20% 50%, rgba(184, 134, 11, 0.05) 0%, transparent 60%),
+            radial-gradient(ellipse at 80% 50%, rgba(255, 255, 255, 0.02) 0%, transparent 60%);
+    }
+
+    .dark .pending-wrapper .pending-card {
+        background: #1a2a38;
+        border-color: rgba(255, 255, 255, 0.06);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .dark .pending-wrapper .pending-card:hover {
+        box-shadow: 0 16px 56px rgba(0, 0, 0, 0.5);
+    }
+
+    .dark .pending-wrapper .card-title {
+        color: #f0ebe4;
+    }
+
+    .dark .pending-wrapper .card-subtitle {
+        color: #9aabbb;
+    }
+
+    .dark .pending-wrapper .icon-ring {
+        background: linear-gradient(135deg, rgba(184, 134, 11, 0.18), rgba(184, 134, 11, 0.06));
+        border-color: rgba(184, 134, 11, 0.25);
+    }
+
+    .dark .pending-wrapper .icon-ring i {
+        color: var(--color-gold-light);
+    }
+
+    .dark .pending-wrapper .notice-banner {
+        background: rgba(184, 134, 11, 0.10);
+        color: #d4c4a0;
+        border-left-color: var(--color-gold-light);
+    }
+
+    .dark .pending-wrapper .notice-banner i {
+        color: var(--color-gold-light);
+    }
+
+    .dark .pending-wrapper .details-box {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .dark .pending-wrapper .details-box:hover {
+        border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .dark .pending-wrapper .detail-label-text {
+        color: #8a9baa;
+    }
+
+    .dark .pending-wrapper .detail-value {
+        color: #e8e0d4;
+    }
+
+    .dark .pending-wrapper .detail-row:not(:last-child) {
+        border-bottom-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .dark .pending-wrapper .btn-return {
+        border-color: rgba(255, 255, 255, 0.12);
+        color: #d4d0c8;
+    }
+
+    .dark .pending-wrapper .btn-return:hover {
+        background: #e8e0d4;
+        border-color: #e8e0d4;
+        color: #1a2a38;
+    }
+
+    .dark .pending-wrapper .copy-btn {
+        color: var(--color-gold-light);
+    }
+
+    .dark .pending-wrapper .copy-btn:hover {
+        color: #e8c86a;
+        background: rgba(184, 134, 11, 0.12);
+    }
+
+    .dark .pending-wrapper .divider-text {
+        color: #6a7a8a;
+    }
+
+    .dark .pending-wrapper .divider-text span {
+        background: #1a2a38;
+    }
+
+    .dark .pending-wrapper .divider-text::before {
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dark .pending-wrapper .ornament-top {
+        background: radial-gradient(circle, rgba(184, 134, 11, 0.06) 0%, transparent 70%);
+    }
+
+    .dark .pending-wrapper .ornament-bottom {
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.02) 0%, transparent 70%);
+    }
+
+    /* ── Print ── */
+    @media print {
+        .pending-wrapper .pending-bg {
+            background: var(--card-bg) !important;
+            padding: 1rem !important;
+        }
+        .pending-wrapper .pending-card {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+        }
+        .pending-wrapper .btn-return,
+        .pending-wrapper .copy-btn {
+            display: none !important;
+        }
+        .pending-wrapper .ornament-top,
+        .pending-wrapper .ornament-bottom {
+            display: none !important;
+        }
+        .pending-wrapper .notice-banner {
+            opacity: 1 !important;
+            animation: none !important;
+        }
+        .pending-wrapper .details-box,
+        .pending-wrapper .details-label,
+        .pending-wrapper .divider-text,
+        .pending-wrapper .btn-return {
+            opacity: 1 !important;
+            animation: none !important;
+        }
+    }
+</style>
+
+<div class="pending-wrapper">
+    <div class="pending-bg">
+
+        <!-- Decorative Ornaments -->
+        <div class="ornament-top"></div>
+        <div class="ornament-bottom"></div>
+
+        <!-- Card -->
+        <div class="pending-card">
+
+            <!-- Header -->
+            <div class="card-header">
+                <div class="icon-ring">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+                <h1 class="card-title">Pending Approval</h1>
+                <p class="card-subtitle">
+                    Your registration is being reviewed. We'll notify you as soon as your account is activated.
+                </p>
+            </div>
+
+            <!-- Notice Banner -->
+            <div class="notice-banner">
+                <i class="fas fa-pen-fancy"></i>
+                <span>An administrator has been notified of your registration request.</span>
+            </div>
+
+            <!-- Body -->
+            <div class="card-body">
+
+                <!-- Details Label + Copy -->
+                <div class="details-label">
+                    <span>Submitted Details</span>
+                    <button id="copyBtn" class="copy-btn" onclick="copyDetails()" aria-label="Copy account details">
+                        <i class="far fa-copy"></i> <span id="copyText">Copy</span>
+                    </button>
+                </div>
+
+                <!-- Details Box -->
+                <div class="details-box">
+                    {% if pending_user %}
+                    <div class="detail-row">
+                        <span class="detail-label-text">Full Name</span>
+                        <span id="userName" class="detail-value">{{ pending_user.first_name }} {{ pending_user.last_name }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label-text">Email Address</span>
+                        <span id="userEmail" class="detail-value" style="font-weight:400;">{{ pending_user.email }}</span>
+                    </div>
+                    {% else %}
+                    <div class="detail-row">
+                        <span class="detail-label-text">Status</span>
+                        <span class="detail-value" style="font-weight:400;">Awaiting verification</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Divider -->
+                <div class="divider-text-wrap" style="position:relative; margin: 0.6rem 0 0.2rem 0;">
+                    <div class="divider-text">
+                        <span>— &nbsp; next steps &nbsp; —</span>
+                    </div>
+                </div>
+
+                <!-- Return Button -->
+                <a href="{% url 'accounts:login' %}" class="btn-return">
+                    <i class="fas fa-arrow-left"></i> Return to Sign In
+                </a>
+
+            </div>
+            <!-- /card-body -->
+
+        </div>
+        <!-- /pending-card -->
+
+    </div>
+    <!-- /pending-bg -->
+</div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ── Copy Details ──
+        window.copyDetails = function() {
+            const nameEl = document.getElementById('userName');
+            const emailEl = document.getElementById('userEmail');
+            const name = nameEl ? nameEl.innerText.trim() : '';
+            const email = emailEl ? emailEl.innerText.trim() : '';
+            const textToCopy = 'Name: ' + name + '\nEmail: ' + email;
+
+            if (!navigator.clipboard) {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = textToCopy;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showCopyFeedback(true);
+                } catch (err) {
+                    showCopyFeedback(false);
+                }
+                document.body.removeChild(textarea);
+                return;
+            }
+
+            navigator.clipboard.writeText(textToCopy).then(function() {
+                showCopyFeedback(true);
+            }).catch(function(err) {
+                console.warn('Clipboard copy failed:', err);
+                showCopyFeedback(false);
+            });
+        };
+
+        function showCopyFeedback(success) {
+            const copyText = document.getElementById('copyText');
+            const copyBtn = document.getElementById('copyBtn');
+            if (!copyText || !copyBtn) return;
+
+            if (success) {
+                copyText.innerText = 'Copied!';
+                copyBtn.classList.add('copied');
+                setTimeout(function() {
+                    copyText.innerText = 'Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2200);
+            } else {
+                copyText.innerText = 'Error';
+                setTimeout(function() {
+                    copyText.innerText = 'Copy';
+                }, 1800);
+            }
+        }
+
+        // ── Keyboard shortcut: Escape → return to login ──
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const loginLink = document.querySelector('.btn-return');
+                if (loginLink) {
+                    loginLink.click();
+                }
+            }
+        });
+
+        // ── Optional: Log mount for analytics (placeholder) ──
+        console.log('Pending approval page rendered – SyntexFlow');
+
+    })();
+</script>
+{% endblock %}

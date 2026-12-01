@@ -1,0 +1,24 @@
+{% extends "chatting/base.html" %}
+
+{% block title %}Notifications — Customer Care{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2>Notifications</h2>
+  {% if unread %}
+    <ul class="notif-list">
+      {% for m in unread %}
+        <li>
+          <a href="{% url 'chatting:chat_room' m.conversation.id %}">
+            <strong>{{ m.sender.get_full_name|default:m.sender.username }}</strong>
+            &nbsp;—&nbsp;{{ m.content|truncatechars:60 }}
+            <small>{{ m.created_at|timesince }} ago</small>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">You're all caught up.</p>
+  {% endif %}
+</div>
+{% endblock %}

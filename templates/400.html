@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}400 - Bad Request{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row min-vh-100 align-items-center">
+        <div class="col-md-6 mx-auto text-center">
+            <div class="error-page">
+                <div class="error-icon mb-4">
+                    <i class="fas fa-exclamation-triangle fa-5x text-warning"></i>
+                </div>
+                <h1 class="display-1 fw-bold text-warning">400</h1>
+                <h2 class="mb-4">Bad Request</h2>
+                <p class="text-muted mb-4">
+                    Sorry, the request could not be understood by the server due to malformed syntax.
+                    Please check your request and try again.
+                </p>
+                <div class="error-actions">
+                    <a href="{% url 'sales:pos_view' %}" class="btn btn-primary">
+                        <i class="fas fa-home me-2"></i>Back to POS
+                    </a>
+                    <button onclick="history.back()" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Go Back
+                    </button>
+                </div>
+                <div class="mt-4">
+                    <p class="small text-muted">
+                        Error Code: 400 | Bad Request<br>
+                        If you continue to experience issues, please contact support.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .error-page {
+        padding: 40px;
+        background: var(--card-bg);
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(77,16,24,0.1);
+    }
+    .error-icon i {
+        color: #A8862F;
+    }
+    .display-1 {
+        font-size: 6rem;
+        font-weight: 700;
+    }
+    .error-actions .btn {
+        margin: 0 5px;
+        padding: 10px 25px;
+    }
+</style>
+{% endblock %}

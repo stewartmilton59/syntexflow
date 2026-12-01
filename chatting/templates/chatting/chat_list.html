@@ -1,0 +1,28 @@
+{% extends "chatting/base.html" %}
+{% load chat_tags %}
+
+{% block title %}Chats — Customer Care{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="hero">
+    <h2>Welcome to Customer Care</h2>
+    <p>Chat with our support team. We usually reply within a few minutes.</p>
+  </div>
+
+  <h3>Your conversations</h3>
+  <div class="cards">
+    {% for c in conversations %}
+      <a class="card" href="{% url 'chatting:chat_room' c.id %}">
+        <div class="card-title">{{ c.topic|default:"Support chat" }}</div>
+        <div class="card-meta">{{ c.customer.get_full_name|default:c.customer.username }} · {{ c.updated_at|timesince }} ago</div>
+        {% if c|unread_for:request.user %}
+          <span class="badge" style="background:#dc2626;color:#fff;">{{ c|unread_for:request.user }} new</span>
+        {% endif %}
+      </a>
+    {% empty %}
+      <p class="muted">No conversations yet. Start one above.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

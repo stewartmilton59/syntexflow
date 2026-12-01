@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Purchase Request #PR-{{ request_obj.id|stringformat:"04d" }} - SyntexFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold mb-1">Edit Purchase Request #PR-{{ request_obj.id|stringformat:"04d" }}</h4>
+                <p class="text-muted small mb-0">Update item details before approval</p>
+            </div>
+            <a href="{% url 'purchases:purchase_request_list' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-1"></i> Back to List
+            </a>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent fw-semibold">Request Details</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Product</label>
+                            <select name="product" class="form-select select2" required>
+                                <option value="">Select Product...</option>
+                                {% for product in products %}
+                                    <option value="{{ product.id }}" data-price="{{ product.purchase_price }}" {% if product.id == request_obj.product_id %}selected{% endif %}>
+                                        {{ product.name }} (Stock: {{ product.current_stock }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Supplier (Optional)</label>
+                            <select name="supplier" class="form-select select2">
+                                <option value="">No Supplier</option>
+                                {% for supplier in suppliers %}
+                                    <option value="{{ supplier.id }}" {% if request_obj.supplier_id and supplier.id == request_obj.supplier_id %}selected{% endif %}>
+                                        {{ supplier.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Quantity</label>
+                            <input type="number" name="quantity" class="form-control" min="1" value="{{ request_obj.quantity }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Est. Unit Price (TZS)</label>
+                            <input type="number" step="0.01" name="unit_price" class="form-control price-input" value="{{ request_obj.estimated_buying_price }}" placeholder="0.00">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Total (TZS)</label>
+                            <input type="text" class="form-control fw-bold" id="rowTotal" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'purchases:purchase_request_list' %}" class="btn btn-outline-primary">Cancel</a>
+                <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        function calculateTotal() {
+            const qty = parseFloat($('input[name="quantity"]').val()) || 0;
+            const price = parseFloat($('input[name="unit_price"]').val()) || 0;
+            const total = qty * price;
+            $('#rowTotal').val(total.toFixed(2));
+        }
+
+        $(document).off('change.purchaseRequestEdit', '.select2').on('change.purchaseRequestEdit', '.select2', function() {
+            const price = $(this).find(':selected').data('price');
+            if (price) {
+                $('input[name="unit_price"]').val(price);
+            }
+            calculateTotal();
+        });
+
+        $(document).off('input.purchaseRequestEdit', 'input[name="quantity"], input[name="unit_price"]').on('input.purchaseRequestEdit', 'input[name="quantity"], input[name="unit_price"]', function() {
+            calculateTotal();
+        });
+
+        calculateTotal();
+    });
+</script>
+{% endblock %}

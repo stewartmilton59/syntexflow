@@ -1,0 +1,2112 @@
+{% load static %}
+{% load pwa %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en" data-user-theme="{{ user.theme|default:'auto' }}">
+<head>
+    <!-- Progesive web app-->
+    {% progressive_web_app_meta %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SyntexFlow - Pharmacy Management System{% endblock %}</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.12/dist/turbo.es2017-umd.js"></script>
+    <!-- Favicon -->
+    {% if company and company.favicon %}
+        <link rel="icon" sizes="32x32" href="{{ company.favicon.url }}">
+        <link rel="icon" sizes="16x16" href="{{ company.favicon.url }}">
+    {% else %}
+        <link rel="icon" sizes="32x32" href="{% static 'favicon.png' %}">
+        <link rel="icon" sizes="16x16" href="{% static 'favicon.png' %}">
+    {% endif %}
+
+    <!-- Immediate Theme Initialization (Prevents Flash) -->
+    <script>
+        (function() {
+            const serverTheme = document.documentElement.getAttribute('data-user-theme');
+            const savedTheme = localStorage.getItem('syntexflow-theme');
+            let theme = 'light';
+
+            if (serverTheme && serverTheme !== 'auto') {
+                theme = serverTheme;
+            } else if (savedTheme) {
+                theme = savedTheme;
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                theme = 'dark';
+            }
+
+            document.documentElement.setAttribute('data-theme', theme);
+
+            // Restore collapsed navbar/sidebar state before first paint
+            try {
+                if (localStorage.getItem('syntexflow-navbar-collapsed') === '1') {
+                    document.documentElement.classList.add('navbar-collapsed');
+                }
+                if (localStorage.getItem('syntexflow-sidebar-collapsed') === '1') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            } catch (e) { /* ignore storage errors */ }
+        })();
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+    <!-- Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+
+    <!-- Premium Custom CSS -->
+    <style>
+        /* ============================================
+           THEME VARIABLES
+           ============================================ */
+        /* ============================================
+           LIGHT MODE VARIABLES
+           Palette drawn from the Syntex Flow Systems
+           emblem: navy, forest green, antique gold,
+           deep maroon, ivory (+ tints of these only)
+           ============================================ */
+        :root {
+            --brand-navy: #0E2F54;
+            --brand-green: #1A6C35;
+            --brand-gold: #CDAB52;
+            --brand-maroon: #4D1018;
+            --brand-ivory: #FFF7E2;
+
+            --primary: #0E2F54;
+            --primary-dark: #0A2340;
+            --primary-light: #CDAB52;
+            --primary-subtle: #E9EEF5;
+            --success: #1A6C35;
+            --success-dark: #145328;
+            --success-text: #145328;
+            --warning: #A8862F;
+            --warning-text: #7A5F1D;
+            --danger: #4D1018;
+            --danger-light: #6B1A26;
+            --danger-text: #5C1520;
+            --info: #0E2F54;
+            --info-text: #0E2F54;
+            --accent: #CDAB52;
+
+            --body-bg: #F2E6C9;
+            --surface: #FFF7E2;
+            --card-bg: #FFF7E2;
+            --elevated: #FFFBEE;
+            --sidebar-bg: #0E2F54;
+
+            --text-main: #16273D;
+            --text-secondary: #5A4740;
+            --text-muted: #8C7A68;
+            --text-inverse: #FFF7E2;
+
+            --border-color: #E3D5AE;
+            --border-light: #EFE3C4;
+            --divider: #EBDFC0;
+
+            --hover-bg: #F6EBCE;
+            --active-bg: #EFE3BD;
+
+            --shadow-sm: 0 1px 2px 0 rgba(77, 16, 24, 0.05);
+            --shadow: 0 1px 3px 0 rgba(77, 16, 24, 0.08), 0 1px 2px -1px rgba(77, 16, 24, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(77, 16, 24, 0.10), 0 2px 4px -2px rgba(77, 16, 24, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(77, 16, 24, 0.12), 0 4px 6px -4px rgba(77, 16, 24, 0.08);
+
+            --radius-sm: 0.5rem;
+            --radius: 0.75rem;
+            --radius-lg: 1rem;
+
+            --sidebar-width: 260px;
+            --navbar-height: 64px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-display: 'Marcellus', 'Georgia', serif;
+        }
+
+        [data-theme="dark"] {
+            --primary: #CDAB52;
+            --primary-dark: #B08F3D;
+            --primary-light: #E0BE73;
+            --primary-subtle: rgba(205, 171, 82, 0.12);
+            --success: #2E9455;
+            --success-dark: #3FAE68;
+            --success-text: #7CCB96;
+            --warning: #CDAB52;
+            --warning-text: #E0BE73;
+            --danger: #A63244;
+            --danger-light: #C2414F;
+            --danger-text: #E29AA5;
+            --info: #CDAB52;
+            --info-text: #E0BE73;
+
+            --body-bg: #26090E;
+            --surface: #34121A;
+            --sidebar-bg: #0E2F54;
+            --card-bg: #34121A;
+            --elevated: #451A24;
+
+            --text-main: #FFF7E2;
+            --text-secondary: #DCC9A6;
+            --text-muted: #A88B7C;
+            --text-inverse: #16273D;
+
+            --border-color: rgba(205, 171, 82, 0.22);
+            --border-light: rgba(205, 171, 82, 0.12);
+            --divider: rgba(205, 171, 82, 0.15);
+
+            --hover-bg: rgba(205, 171, 82, 0.10);
+            --active-bg: rgba(205, 171, 82, 0.16);
+
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+            --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+        }
+
+        /* ============================================
+           BASE & SCROLLBAR
+           ============================================ */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #D9C89A transparent;
+        }
+
+        [data-theme="dark"] * {
+            scrollbar-color: rgba(205, 171, 82, 0.35) transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background-color: #D9C89A;
+            border-radius: 20px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb {
+            background-color: rgba(205, 171, 82, 0.35);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--body-bg);
+            color: var(--text-main);
+            font-size: 0.9375rem;
+            line-height: 1.5;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        h1, h2, h3, h4, h5, h6, .card-header, .modal-title {
+            font-family: var(--font-display);
+            letter-spacing: 0.01em;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--brand-gold);
+            outline-offset: 2px;
+        }
+
+        /* ============================================
+           NAVBAR
+           ============================================ */
+        .navbar {
+            height: var(--navbar-height);
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            padding: 0 1.5rem;
+            z-index: 1030;
+            transition: var(--transition);
+        }
+
+        [data-theme="light"] .navbar,
+        :root:not([data-theme="dark"]) .navbar {
+            border-bottom-color: rgba(205, 171, 82, 0.45);
+        }
+
+        .navbar-brand {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: 1.5rem;
+            color: var(--brand-maroon) !important;
+            letter-spacing: 0.02em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        [data-theme="dark"] .navbar-brand {
+            color: var(--brand-gold) !important;
+        }
+
+        .navbar-brand i {
+            font-size: 1.75rem;
+        }
+
+        .navbar .nav-link {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.875rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+        }
+
+        .navbar .nav-link:hover {
+            color: var(--primary);
+            background-color: var(--active-bg);
+        }
+
+        .navbar .dropdown-menu {
+            background-color: var(--surface);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            border-radius: var(--radius);
+            padding: 0.5rem;
+            min-width: 220px;
+            margin-top: 0.5rem;
+        }
+
+        .navbar .dropdown-item {
+            padding: 0.625rem 1rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        .navbar .dropdown-item:hover {
+            background-color: var(--hover-bg);
+            color: var(--primary);
+        }
+
+        .navbar .dropdown-divider {
+            margin: 0.5rem 0;
+            border-color: var(--divider);
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        #installAppButton[hidden] {
+            display: none;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--hover-bg);
+            color: var(--primary);
+            border-color: var(--primary-light);
+            transform: rotate(15deg);
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .user-avatar:hover {
+            border-color: var(--primary-light);
+        }
+
+        .sidebar-toggle {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            margin-right: 0.75rem;
+            transition: var(--transition);
+        }
+
+        .sidebar-toggle:hover {
+            background-color: var(--hover-bg);
+            color: var(--primary);
+            border-color: var(--primary-light);
+        }
+
+        /* ============================================
+           COLLAPSIBLE NAVBAR
+           ============================================ */
+        html.navbar-collapsed {
+            --navbar-height: 0px;
+        }
+
+        html.navbar-collapsed .navbar {
+            display: none;
+        }
+
+        .navbar-restore {
+            position: fixed;
+            top: 0.75rem;
+            right: 1rem;
+            z-index: 1040;
+            display: none;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.9rem;
+            border: 1px solid var(--border-color);
+            border-radius: 9999px;
+            background-color: var(--surface);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+        }
+
+        .navbar-restore:hover {
+            color: var(--primary);
+            border-color: var(--primary-light);
+            background-color: var(--hover-bg);
+            transform: translateY(1px);
+        }
+
+        html.navbar-collapsed .navbar-restore {
+            display: inline-flex;
+        }
+
+        /* ============================================
+           COLLAPSIBLE SIDEBAR (desktop)
+           ============================================ */
+        @media (min-width: 992px) {
+            html.sidebar-collapsed .sidebar {
+                display: none !important;
+            }
+
+            html.sidebar-collapsed .main-content {
+                flex: 1 1 auto;
+            }
+        }
+
+        /* ============================================
+           SIDEBAR
+           ============================================ */
+        .sidebar {
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid rgba(205, 171, 82, 0.3);
+            min-height: calc(100vh - var(--navbar-height));
+            padding: 1rem 0.75rem;
+            position: sticky;
+            top: var(--navbar-height);
+            height: calc(100vh - var(--navbar-height));
+            overflow-y: auto;
+            overflow-x: hidden;
+            z-index: 1020;
+            transition: var(--transition), background-color 0.3s ease;
+        }
+
+        .sidebar .nav-section {
+            padding: 1.25rem 1rem 0.5rem;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(205, 171, 82, 0.65);
+        }
+
+        .sidebar .nav-item {
+            margin-bottom: 0.125rem;
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255, 247, 226, 0.78);
+            padding: 0.625rem 1rem;
+            margin: 0.125rem 0;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            transition: var(--transition);
+            position: relative;
+            text-decoration: none;
+        }
+
+        .sidebar .nav-link i:first-child {
+            width: 1.5rem;
+            margin-right: 0.75rem;
+            font-size: 1rem;
+            text-align: center;
+            transition: var(--transition);
+            color: rgba(205, 171, 82, 0.8);
+        }
+
+        .sidebar .nav-link:hover {
+            background-color: rgba(205, 171, 82, 0.10);
+            color: var(--brand-ivory);
+        }
+
+        .sidebar .nav-link:hover i:first-child {
+            color: var(--brand-gold);
+        }
+
+        .sidebar .nav-link.active {
+            background-color: rgba(205, 171, 82, 0.16);
+            color: var(--brand-gold);
+            font-weight: 600;
+        }
+
+        .sidebar .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 20px;
+            background-color: var(--brand-gold);
+            border-radius: 0 3px 3px 0;
+        }
+
+        .sidebar .nav-link.has-dropdown {
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .sidebar .nav-link .chevron {
+            font-size: 0.75rem;
+            transition: transform 0.25s ease;
+            color: rgba(255, 247, 226, 0.45);
+        }
+
+        .sidebar .nav-link.has-dropdown[aria-expanded="true"] .chevron {
+            transform: rotate(180deg);
+            color: var(--brand-gold);
+        }
+
+        .sidebar .nav-dropdown {
+            list-style: none;
+            padding-left: 2.5rem;
+            margin: 0.25rem 0;
+            display: none;
+            overflow: hidden;
+        }
+
+        .sidebar .nav-dropdown.show {
+            display: block;
+            animation: slideDown 0.25s ease;
+        }
+
+        .sidebar .nav-dropdown .nav-link {
+            padding: 0.5rem 1rem;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: rgba(255, 247, 226, 0.62);
+            border-radius: var(--radius-sm);
+        }
+
+        .sidebar .nav-dropdown .nav-link:hover {
+            color: var(--brand-gold);
+            background-color: transparent;
+        }
+
+        .sidebar .nav-dropdown .nav-link.active {
+            color: var(--brand-gold);
+            background-color: transparent;
+            font-weight: 600;
+        }
+
+        .sidebar .nav-dropdown .nav-link.active::before {
+            display: none;
+        }
+
+        .sidebar .nav-dropdown .nav-link i {
+            font-size: 0.875rem;
+            margin-right: 0.5rem;
+        }
+
+        .sidebar .badge.bg-danger {
+            background-color: var(--brand-gold) !important;
+            color: var(--brand-maroon);
+        }
+
+        /* ============================================
+           MAIN CONTENT
+           ============================================ */
+        .main-content {
+            padding: 1.5rem 2rem;
+            min-height: calc(100vh - var(--navbar-height));
+            animation: fadeIn 0.4s ease;
+        }
+
+        /* ============================================
+           CARDS
+           ============================================ */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition), background-color 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow);
+            border-color: rgba(205, 171, 82, 0.65);
+        }
+
+        .card-header {
+            background-color: transparent;
+            border-bottom: 1px solid var(--divider);
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        /* ============================================
+           BUTTONS
+           ============================================ */
+        .btn {
+            font-weight: 500;
+            font-size: 0.875rem;
+            padding: 0.5rem 1.25rem;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--brand-navy);
+            border-color: var(--brand-navy);
+            color: var(--brand-ivory);
+            box-shadow: 0 1px 2px 0 rgba(14, 47, 84, 0.2);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(205, 171, 82, 0.35);
+            color: var(--brand-ivory);
+        }
+
+        [data-theme="dark"] .btn-primary {
+            color: #2A0A0E;
+        }
+
+        [data-theme="dark"] .btn-primary:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary-light);
+            color: #2A0A0E;
+        }
+
+        .btn-outline-primary {
+            color: var(--brand-navy);
+            border-color: rgba(205, 171, 82, 0.6);
+            background-color: transparent;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--active-bg);
+            border-color: var(--brand-gold);
+            color: var(--brand-navy);
+            transform: translateY(-1px);
+        }
+
+        [data-theme="dark"] .btn-outline-primary {
+            color: var(--brand-gold);
+        }
+
+        [data-theme="dark"] .btn-outline-primary:hover {
+            color: #2A0A0E;
+            background-color: var(--brand-gold);
+            border-color: var(--brand-gold);
+        }
+
+        .btn-success {
+            background-color: var(--brand-green);
+            border-color: var(--brand-green);
+            color: var(--brand-ivory);
+        }
+
+        .btn-success:hover {
+            background-color: var(--success-dark);
+            border-color: var(--success-dark);
+            color: var(--text-main);
+            box-shadow: 0 4px 12px rgba(46, 148, 85, 0.25);
+        }
+
+        .btn-danger {
+            background-color: var(--brand-maroon);
+            border-color: var(--brand-maroon);
+            color: var(--brand-ivory);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-light);
+            border-color: var(--danger-light);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(77, 16, 24, 0.3);
+            color: var(--brand-ivory);
+        }
+
+        .btn-warning {
+            background-color: var(--brand-gold);
+            border-color: var(--brand-gold);
+            color: #2A1008;
+        }
+
+        .btn-warning:hover {
+            background-color: var(--warning);
+            border-color: var(--warning);
+            transform: translateY(-1px);
+            color: #2A1008;
+        }
+
+        .btn-info {
+            background-color: var(--brand-navy);
+            border-color: var(--brand-navy);
+            color: var(--brand-ivory);
+        }
+
+        .btn-info:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
+            color: var(--brand-ivory);
+        }
+
+        [data-theme="dark"] .btn-info {
+            color: #2A0A0E;
+            background-color: var(--brand-gold);
+            border-color: var(--brand-gold);
+        }
+
+        .text-success {
+            color: var(--brand-green) !important;
+        }
+
+        .text-danger {
+            color: var(--danger-light) !important;
+        }
+
+        .text-info {
+            color: var(--info) !important;
+        }
+
+        .text-warning {
+            color: var(--warning) !important;
+        }
+
+        .text-secondary {
+            color: var(--text-secondary) !important;
+        }
+
+        .border-success { border-color: var(--brand-green) !important; }
+        .border-info { border-color: var(--brand-navy) !important; }
+        .border-warning { border-color: var(--brand-gold) !important; }
+        .border-danger { border-color: var(--brand-maroon) !important; }
+        .border-primary { border-color: var(--brand-navy) !important; }
+
+        .bg-success { background-color: var(--brand-green) !important; }
+        .bg-danger { background-color: var(--brand-maroon) !important; }
+        .bg-warning { background-color: var(--brand-gold) !important; }
+        .bg-info { background-color: var(--brand-navy) !important; }
+        .bg-dark { background-color: var(--brand-navy) !important; }
+        .bg-primary { background-color: var(--brand-navy) !important; }
+
+        /* ============================================
+           ALERTS
+           ============================================ */
+        .alert {
+            border: none;
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-left: 4px solid transparent;
+            animation: slideIn 0.4s ease;
+            background-color: var(--surface);
+            color: var(--text-main);
+        }
+
+        .alert-success {
+            background-color: rgba(26, 108, 53, 0.08);
+            color: var(--success-text);
+            border-left-color: var(--brand-green);
+        }
+
+        [data-theme="dark"] .alert-success {
+            color: var(--success-text);
+        }
+
+        .alert-danger, .alert-error {
+            background-color: rgba(77, 16, 24, 0.08);
+            color: var(--danger-text);
+            border-left-color: var(--danger);
+        }
+
+        [data-theme="dark"] .alert-danger, [data-theme="dark"] .alert-error {
+            color: var(--danger-text);
+        }
+
+        .alert-warning {
+            background-color: rgba(205, 171, 82, 0.12);
+            color: var(--warning-text);
+            border-left-color: var(--warning);
+        }
+
+        [data-theme="dark"] .alert-warning {
+            color: var(--warning-text);
+        }
+
+        .alert-info {
+            background-color: rgba(14, 47, 84, 0.08);
+            color: var(--info-text);
+            border-left-color: var(--info);
+        }
+
+        [data-theme="dark"] .alert-info {
+            color: var(--info-text);
+            background-color: rgba(205, 171, 82, 0.10);
+        }
+
+        .alert .btn-close {
+            filter: none;
+            opacity: 0.5;
+        }
+
+        [data-theme="dark"] .alert .btn-close {
+            filter: invert(1);
+        }
+
+        /* ============================================
+           BADGES & STATUS
+           ============================================ */
+        .badge {
+            padding: 0.35rem 0.875rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-active {
+            background-color: rgba(26, 108, 53, 0.10);
+            color: var(--success-text);
+        }
+
+        [data-theme="dark"] .status-active {
+            color: var(--success-text);
+        }
+
+        .status-active::before {
+            background-color: var(--brand-green);
+        }
+
+        .status-inactive {
+            background-color: rgba(77, 16, 24, 0.08);
+            color: var(--danger-text);
+        }
+
+        [data-theme="dark"] .status-inactive {
+            color: var(--danger-text);
+        }
+
+        .status-inactive::before {
+            background-color: var(--danger);
+        }
+
+        .status-low-stock {
+            background-color: rgba(205, 171, 82, 0.14);
+            color: var(--warning-text);
+        }
+
+        [data-theme="dark"] .status-low-stock {
+            color: var(--warning-text);
+        }
+
+        .status-low-stock::before {
+            background-color: var(--warning);
+        }
+
+        .status-out-stock {
+            background-color: rgba(77, 16, 24, 0.10);
+            color: var(--danger-light);
+        }
+
+        [data-theme="dark"] .status-out-stock {
+            color: var(--danger-text);
+        }
+
+        .status-out-stock::before {
+            background-color: var(--danger);
+        }
+
+        /* ============================================
+           TABLES
+           ============================================ */
+        .table-responsive {
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+        }
+
+        .table {
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            color: var(--text-main);
+        }
+
+        .table thead th {
+            background-color: var(--body-bg);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.8125rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            padding: 0.875rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        [data-theme="dark"] .table thead th {
+            background-color: var(--surface);
+        }
+
+        .table tbody td {
+            padding: 1rem 1.25rem;
+            color: var(--text-main);
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .table tbody tr {
+            transition: var(--transition);
+        }
+
+        .table tbody tr:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* ============================================
+           PAGINATION
+           ============================================ */
+        .pagination {
+            gap: 0.25rem;
+        }
+
+        .pagination .page-link {
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 0.5rem 0.875rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            background-color: var(--surface);
+            transition: var(--transition);
+        }
+
+        .pagination .page-link:hover {
+            background-color: var(--hover-bg);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: var(--brand-navy);
+            border-color: var(--brand-navy);
+            color: var(--brand-ivory);
+            box-shadow: 0 1px 2px rgba(205, 171, 82, 0.35);
+        }
+
+        [data-theme="dark"] .pagination .page-item.active .page-link {
+            background-color: var(--brand-gold);
+            border-color: var(--brand-gold);
+            color: #2A0A0E;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            background-color: var(--body-bg);
+            color: var(--text-muted);
+        }
+
+        /* ============================================
+           UTILITIES
+           ============================================ */
+        .text-primary {
+            color: var(--primary) !important;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, var(--brand-navy), var(--brand-maroon));
+            color: var(--brand-ivory);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            border: none;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 100px;
+            height: 100px;
+            background: rgba(205, 171, 82, 0.18);
+            border-radius: 50%;
+        }
+
+        .stat-card i {
+            font-size: 2.25rem;
+            opacity: 0.9;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--border-color);
+        }
+
+        .avatar-sm {
+            width: 32px;
+            height: 32px;
+        }
+
+        .avatar-lg {
+            width: 100px;
+            height: 100px;
+        }
+
+        .product-image {
+            width: 56px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .filter-section {
+            background-color: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stock-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+            box-shadow: 0 0 0 2px var(--card-bg);
+        }
+
+        .stock-high { background-color: var(--brand-green); }
+        .stock-medium { background-color: var(--brand-gold); }
+        .stock-low { background-color: var(--brand-maroon); }
+
+        /* ============================================
+           FLOATING CHAT BUTTON
+           ============================================ */
+        .floating-care {
+            position: fixed;
+            right: 24px;
+            bottom: 28px;
+            z-index: 1050;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand-green), var(--brand-navy));
+            box-shadow: 0 8px 24px rgba(14, 47, 84, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--brand-ivory);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid rgba(205, 171, 82, 0.4);
+            text-decoration: none;
+        }
+
+        .floating-care:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 28px rgba(205, 171, 82, 0.4);
+            color: var(--brand-ivory);
+        }
+
+        .floating-care .icon {
+            font-size: 20px;
+        }
+
+        .floating-care .badge-unread {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 10px;
+            background: var(--danger);
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--body-bg);
+            box-shadow: var(--shadow-sm);
+            transition: border-color 0.3s ease;
+        }
+
+        /* ============================================
+           MOBILE SIDEBAR OVERLAY
+           ============================================ */
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(2px);
+            z-index: 1015;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ============================================
+           ANIMATIONS
+           ============================================ */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.35s ease-out;
+        }
+
+        /* ============================================
+           FORM ELEMENTS (Dark Mode Support)
+           ============================================ */
+        .form-control, .form-select {
+            background-color: var(--surface);
+            border-color: var(--border-color);
+            color: var(--text-main);
+            transition: var(--transition);
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--surface);
+            border-color: var(--brand-gold);
+            color: var(--text-main);
+            box-shadow: 0 0 0 0.2rem rgba(205, 171, 82, 0.25);
+        }
+
+        [data-theme="dark"] .form-control::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-check-input:checked {
+            background-color: var(--brand-navy);
+            border-color: var(--brand-navy);
+        }
+
+        [data-theme="dark"] .form-check-input:checked {
+            background-color: var(--brand-gold);
+            border-color: var(--brand-gold);
+        }
+
+        .form-check-input:focus {
+            border-color: var(--brand-gold);
+            box-shadow: 0 0 0 0.2rem rgba(205, 171, 82, 0.25);
+        }
+
+        .progress-bar {
+            background-color: var(--brand-navy);
+        }
+
+        [data-theme="dark"] .progress-bar {
+            background-color: var(--brand-gold);
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: var(--brand-navy);
+            color: var(--brand-ivory);
+        }
+
+        /* ============================================
+           ORBITAL PAGE LOADER
+           Brand mark of Syntex Flow Systems: three
+           interlocking orbital streams (navy, green,
+           gold) around a maroon core.
+           ============================================ */
+        .sf-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.25rem;
+            background-color: var(--body-bg);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .sf-loader.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sf-loader-mark {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sf-loader-mark svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sf-loader .ring {
+            fill: none;
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            transform-origin: 60px 60px;
+        }
+
+        .sf-loader .ring-navy {
+            stroke: var(--brand-navy);
+            stroke-dasharray: 70 245;
+            animation: sf-orbit 1.5s linear infinite;
+        }
+
+        .sf-loader .ring-green {
+            stroke: var(--brand-green);
+            stroke-dasharray: 55 185;
+            animation: sf-orbit-rev 2s linear infinite;
+        }
+
+        .sf-loader .ring-gold {
+            stroke: var(--brand-gold);
+            stroke-dasharray: 40 125;
+            animation: sf-orbit 2.6s linear infinite;
+        }
+
+        .sf-loader-core {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: var(--brand-maroon);
+            border: 2px solid var(--brand-gold);
+            box-shadow: 0 0 14px rgba(205, 171, 82, 0.5);
+        }
+
+        .sf-loader-title {
+            font-family: var(--font-display);
+            font-size: 0.9375rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--brand-maroon);
+            margin: 0;
+        }
+
+        [data-theme="dark"] .sf-loader-title {
+            color: var(--brand-gold);
+        }
+
+        @keyframes sf-orbit {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes sf-orbit-rev {
+            to { transform: rotate(-360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sf-loader .ring {
+                animation: none;
+                stroke-dasharray: none;
+            }
+
+            .sf-loader .ring-green {
+                stroke-dasharray: none;
+            }
+
+            .card:hover, .btn-primary:hover, .btn-success:hover,
+            .btn-danger:hover, .btn-warning:hover, .btn-info:hover,
+            .btn-outline-primary:hover, .floating-care:hover {
+                transform: none;
+            }
+        }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 991.98px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: var(--navbar-height);
+                width: 280px;
+                height: calc(100vh - var(--navbar-height));
+                transform: translateX(-100%);
+                box-shadow: var(--shadow-lg);
+                z-index: 1020;
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                padding: 1.25rem;
+            }
+
+            .navbar {
+                padding: 0 1rem;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .main-content {
+                padding: 1rem;
+            }
+
+            .card-header {
+                padding: 1rem 1.25rem;
+            }
+
+            .card-body {
+                padding: 1.25rem;
+            }
+
+            .stat-card {
+                padding: 1.25rem;
+            }
+        }
+
+        @media (min-width: 992px) {
+            .sidebar-toggle.d-lg-none {
+                display: none !important;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-turbo="false">
+    <!-- Orbital Page Loader: shown instantly on internal navigation -->
+    <div class="sf-loader" id="sfLoader" role="status" aria-live="polite" aria-hidden="true">
+        <div class="sf-loader-mark">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring ring-navy" cx="60" cy="60" r="50"></circle>
+                <circle class="ring ring-green" cx="60" cy="60" r="38"></circle>
+                <circle class="ring ring-gold" cx="60" cy="60" r="26"></circle>
+            </svg>
+            <span class="sf-loader-core"></span>
+        </div>
+        <p class="sf-loader-title">Syntex Flow Systems</p>
+    </div>
+    {% if user.is_authenticated %}
+        <!-- Top Navbar -->
+        <nav class="navbar navbar-expand-lg fixed-top">
+            <div class="container-fluid px-0">
+                <div class="d-flex align-items-center">
+                    <button class="sidebar-toggle d-lg-none" type="button" onclick="toggleMobileSidebar()" aria-label="Toggle sidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <button class="sidebar-toggle d-none d-lg-flex" id="sidebarCollapseBtn" type="button" onclick="toggleSidebarCollapsed()" title="Collapse sidebar" aria-label="Collapse sidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <a class="navbar-brand" href="{% url 'core:welcome' %}" aria-label="SyntexFlow">
+                        <img src="{% static 'favicon.png' %}" alt="" class="brand-logo">
+                        <span>SyntexFlow</span>
+                    </a>
+                </div>
+
+                <div class="d-flex align-items-center ms-auto gap-1">
+                    <!-- User Manual -->
+                    {% if not user_is_cashier or user_is_admin %}
+                        <a class="theme-toggle" href="{% static 'user_manual.html' %}" target="_blank" title="User Manual" aria-label="Open User Manual" style="text-decoration:none;">
+                            <i class="fas fa-book"></i>
+                        </a>
+                    {% endif %}
+
+                    <button class="theme-toggle" id="installAppButton" type="button" title="Install SyntexFlow" aria-label="Install SyntexFlow" hidden>
+                        <i class="fas fa-download" aria-hidden="true"></i>
+                    </button>
+
+                    <!-- Theme Toggle -->
+                    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+
+                    <!-- Collapse Navbar -->
+                    <button class="theme-toggle" id="navbarCollapseBtn" onclick="toggleNavbarCollapsed()" title="Collapse navigation bar" aria-label="Collapse navigation bar">
+                        <i class="fas fa-chevron-up"></i>
+                    </button>
+
+                    <ul class="navbar-nav flex-row align-items-center gap-1">
+                        {% if user_companies %}
+                        {% if not user_is_cashier or user_is_admin %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="companyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Switch company">
+                                <i class="fas fa-building"></i>
+                                <span class="d-none d-sm-inline fw-semibold">{{ current_company.name|default:'Select company' }}</span>
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="companyDropdown">
+                                <li><span class="dropdown-item-text small text-muted">Switch company</span></li>
+                                <li><hr class="dropdown-divider"></li>
+                                {% for c in user_companies %}
+                                <li>
+                                    {% if c.pk == current_company.pk %}
+                                    <span class="dropdown-item active"><i class="fas fa-check me-2"></i>{{ c.name }}</span>
+                                    {% else %}
+                                    <form method="post" action="{% url 'core:switch_company' c.pk %}" class="m-0">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="dropdown-item w-100 text-start" style="border:0;">
+                                            <i class="fas fa-building me-2 text-muted"></i>{{ c.name }}
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </li>
+                                {% endfor %}
+                                {% if can_view_all_companies %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'core:company_list' %}">
+                                    <i class="fas fa-cog me-2 text-muted"></i>Manage Companies
+                                </a></li>
+                                {% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 ps-2" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                {% if user.profile_image %}
+                                    <img src="{{ user.profile_image.url }}" class="user-avatar" alt="Profile">
+                                {% else %}
+                                    <div class="user-avatar d-flex align-items-center justify-content-center" style="background-color: var(--hover-bg); color: var(--text-secondary);">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                {% endif %}
+                                <span class="d-none d-sm-inline fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                    <i class="fas fa-user me-2 text-muted"></i>Profile
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:change_password' %}">
+                                    <i class="fas fa-key me-2 text-muted"></i>Change Password
+                                </a></li>
+                                {% if request.user.is_superuser %}
+                                <li><a class="dropdown-item" href="/dev">
+                                    <i class="fas fa-shield-alt me-2 text-muted"></i>Admin Page
+                                </a></li>
+                                {% endif %}
+                                <li>
+                                    <button class="dropdown-item" id="installAppButton" type="button" hidden>
+                                        <i class="fas fa-download me-2" aria-hidden="true"></i>Install SyntexFlow
+                                    </button>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Floating button to restore the collapsed navbar -->
+        <button class="navbar-restore" id="navbarRestore" onclick="toggleNavbarCollapsed()" title="Show navigation bar" aria-label="Show navigation bar">
+            <i class="fas fa-chevron-down"></i>
+            <span>Show menu</span>
+        </button>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+
+        <!-- Main Layout -->
+        <div class="container-fluid" style="padding-top: var(--navbar-height);">
+            <div class="row">
+                <!-- Sidebar -->
+                <nav class="col-lg-2 d-lg-block sidebar" id="mainSidebar">
+                    <div class="position-sticky">
+                        <ul class="nav flex-column">
+                            {% if user_is_admin or user.role == 'manager' or user.role == 'auditor' %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'core' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                                   href="{% url 'core:dashboard' %}">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                    <span>Dashboard</span>
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            {% if not user_is_cashier or user_is_admin %}
+                            <!--================== INVENTORY ==================== -->
+                            <li class="nav-item">
+                                <a class="nav-link has-dropdown {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}"
+                                   onclick="toggleDropdown('inventoryDropdown')"
+                                   aria-expanded="false">
+                                    <span class="d-flex align-items-center">
+                                        <i class="fas fa-boxes"></i>
+                                        <span>Inventory</span>
+                                    </span>
+                                    <i class="fas fa-chevron-down chevron"></i>
+                                </a>
+                                <ul class="nav-dropdown" id="inventoryDropdown">
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}" href="{% url 'inventory:product_list' %}">
+                                        <i class="fas fa-capsules"></i> All Products
+                                    </a></li>
+                                    {% if not user_is_auditor %}
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'product_create' %}active{% endif %}" href="{% url 'inventory:product_create' %}">
+                                        <i class="fas fa-plus-circle"></i> Add Product
+                                    </a></li>
+                                    {% endif %}
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'product_audit' %}active{% endif %}" href="{% url 'inventory:product_audit' %}">
+                                        <i class="fas fa-clipboard-check"></i> Product Audit
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'stock_movement' %}active{% endif %}" href="{% url 'inventory:stock_movement' %}">
+                                        <i class="fas fa-exchange-alt"></i> Stock Movements
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'stock_alerts' %}active{% endif %}" href="{% url 'inventory:stock_alerts' %}">
+                                        <i class="fas fa-bell"></i> Alerts
+                                        {% if active_alerts_total %}<span class="badge bg-danger rounded-pill" style="margin-left:auto;">{{ active_alerts_total }}</span>{% endif %}
+                                    </a></li>
+                                    {% if not user_is_auditor %}
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'stock_adjustment' %}active{% endif %}" href="{% url 'inventory:stock_adjustment' %}">
+                                        <i class="fas fa-sliders-h"></i> Adjust Stock
+                                    </a></li>
+                                    {% endif %}
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'adjustment_list' %}active{% endif %}" href="{% url 'inventory:adjustment_list' %}">
+                                        <i class="fas fa-clipboard-list"></i> Adjustment History
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'pricelist' %}active{% endif %}" href="{% url 'inventory:pricelist' %}">
+                                        <i class="fas fa-tags"></i> View Pricelist
+                                    </a></li>
+                                </ul>
+                            </li>
+
+                            <!--================== REPORTS ==================== -->
+                            <li class="nav-item">
+                                <a class="nav-link has-dropdown" onclick="toggleDropdown('reportsDropdown')" aria-expanded="false">
+                                    <span class="d-flex align-items-center">
+                                        <i class="fas fa-chart-line"></i>
+                                        <span>Reports</span>
+                                    </span>
+                                    <i class="fas fa-chevron-down chevron"></i>
+                                </a>
+                                <ul class="nav-dropdown" id="reportsDropdown">
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'stock_list' %}active{% endif %}" href="{% url 'inventory:stock_list' %}">
+                                        <i class="fas fa-exclamation-triangle"></i> Stock Levels
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'sales_report' %}active{% endif %}" href="{% url 'inventory:sales_report' %}">
+                                        <i class="fas fa-file-invoice-dollar"></i> Sales Report
+                                    </a></li>
+                                    {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'auditor' or user.role == 'cashier' %}
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'finance_report' %}active{% endif %}" href="{% url 'finance:finance_report' %}">
+                                        <i class="fas fa-book-open"></i> Finance Report
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'expense_report' %}active{% endif %}" href="{% url 'finance:expense_report' %}">
+                                        <i class="fas fa-receipt"></i> Expense Records
+                                    </a></li>
+                                    {% endif %}
+                                </ul>
+                            </li>
+                            {% endif %}
+
+                            <!--================== FINANCIALS ==================== -->
+                            {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'auditor' or user.role == 'cashier' %}
+                            <li class="nav-item">
+                                <a class="nav-link has-dropdown {% if request.resolver_match.app_name == 'finance' %}active{% endif %}"
+                                   onclick="toggleDropdown('financeDropdown')"
+                                   aria-expanded="false">
+                                    <span class="d-flex align-items-center">
+                                        <i class="fas fa-chart-pie"></i>
+                                        <span>Financials</span>
+                                    </span>
+                                    <i class="fas fa-chevron-down chevron"></i>
+                                </a>
+                                <ul class="nav-dropdown" id="financeDropdown">
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'finance:dashboard' %}">
+                                        <i class="fas fa-scale-balanced"></i> Profit &amp; Loss
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'expense_list' %}active{% endif %}" href="{% url 'finance:expense_list' %}">
+                                        <i class="fas fa-money-bill-wave"></i> Expenses
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'expense_category_list' %}active{% endif %}" href="{% url 'finance:expense_category_list' %}">
+                                        <i class="fas fa-folder-open"></i> Expense Categories
+                                    </a></li>
+                                    {% if user_is_cashier and not user_is_admin %}
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'finance_report' %}active{% endif %}" href="{% url 'finance:finance_report' %}">
+                                        <i class="fas fa-book-open"></i> Finance Report
+                                    </a></li>
+                                    <li><a class="nav-link {% if request.resolver_match.url_name == 'expense_report' %}active{% endif %}" href="{% url 'finance:expense_report' %}">
+                                        <i class="fas fa-receipt"></i> Expense Report
+                                    </a></li>
+                                    {% endif %}
+                                </ul>
+                            </li>
+                            {% endif %}
+
+                            {% if not user_is_cashier or user_is_admin %}
+                            <!--================== PURCHASES ==================== -->
+<li class="nav-item">
+    <a class="nav-link has-dropdown {% if request.resolver_match.app_name == 'purchases' %}active{% endif %}"
+       onclick="toggleDropdown('purchasesDropdown')"
+       aria-expanded="false">
+        <span class="d-flex align-items-center">
+            <i class="fas fa-shopping-cart"></i>
+            <span>Purchases</span>
+        </span>
+        <i class="fas fa-chevron-down chevron"></i>
+    </a>
+    <ul class="nav-dropdown" id="purchasesDropdown">
+        <li><a class="nav-link {% if request.resolver_match.url_name == 'purchase_request_list' %}active{% endif %}" href="{% url 'purchases:purchase_request_list' %}">
+    <i class="fas fa-file-alt"></i> Purchase Requests
+</a></li>
+        <li><a class="nav-link {% if request.resolver_match.url_name == 'purchase_order_list' %}active{% endif %}" href="{% url 'purchases:purchase_order_list' %}">
+            <i class="fas fa-file-invoice"></i> Purchase Orders
+        </a></li>
+        <li><a class="nav-link {% if request.resolver_match.url_name == 'supplier_list' or request.resolver_match.url_name == 'supplier_create' %}active{% endif %}" href="{% url 'purchases:supplier_list' %}">
+            <i class="fas fa-truck"></i> Suppliers
+        </a></li>
+    </ul>
+</li>
+
+                            <!--================== POS & SALES ==================== -->
+                            {% if not user_is_auditor %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'sales' and request.resolver_match.url_name == 'pos_view' %}active{% endif %}"
+                                   href="{% url 'sales:pos_view' %}">
+                                    <i class="fas fa-cash-register"></i>
+                                    <span>POS</span>
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'sales' and request.resolver_match.url_name == 'sale_list' %}active{% endif %}"
+                                   href="{% url 'sales:sale_list' %}">
+                                    <i class="fas fa-receipt"></i>
+                                    <span>Sales</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'sales' and request.resolver_match.url_name == 'proforma_list' %}active{% endif %}"
+                                   href="{% url 'sales:proforma_list' %}">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                    <span>Proforma</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'sales' and 'customer' in request.path %}active{% endif %}"
+                                   href="{% url 'sales:customer_list' %}">
+                                    <i class="fas fa-users"></i>
+                                    <span>Customers</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'sales' and 'credit' in request.path %}active{% endif %}"
+                                   href="{% url 'sales:credit_list' %}">
+                                    <i class="fas fa-hand-holding-usd"></i>
+                                    <span>Credit</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'core' and 'document' in request.path %}active{% endif %}"
+                                   href="{% url 'core:documents' %}">
+                                    <i class="fas fa-folder-open"></i>
+                                    <span>Documents</span>
+                                </a>
+                            </li>
+
+                            <!--================== ADMINISTRATION ==================== -->
+                            {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'cashier' %}
+                            <li class="nav-item mt-3">
+                                <div class="nav-section">Administration</div>
+                            </li>
+                            {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'cashier' %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}"
+                                   href="{% url 'accounts:user_list' %}">
+                                    <i class="fas fa-user-cog"></i>
+                                    <span>Users</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if user.is_administrator or user.is_superuser or user.role == 'manager' %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'inventory' and 'import' in request.path %}active{% endif %}"
+                                   href="{% url 'inventory:product_import' %}">
+                                    <i class="fas fa-file-upload"></i>
+                                    <span>Import Products</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if user.is_administrator or user.is_superuser %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'core' and 'activity' in request.path %}active{% endif %}"
+                                   href="{% url 'core:activity_logs' %}">
+                                    <i class="fas fa-history"></i>
+                                    <span>Activity Log</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'company_settings' %}active{% endif %}"
+                                   href="{% url 'core:company_settings' %}">
+                                    <i class="fas fa-building"></i>
+                                    <span>Company Settings</span>
+                                </a>
+                            </li>
+                            {% if can_view_all_companies %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.app_name == 'core' and request.resolver_match.url_name == 'company_list' or request.resolver_match.url_name == 'company_create' or request.resolver_match.url_name == 'company_edit' %}active{% endif %}"
+                                   href="{% url 'core:company_list' %}">
+                                    <i class="fas fa-city"></i>
+                                    <span>Companies</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% endif %}
+                            {% endif %}
+                            {% endif %}
+                        </ul>
+                    </div>
+                </nav>
+
+                <!-- Main Content -->
+                <main class="col-lg-10 ms-sm-auto main-content">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show fade-in" role="alert">
+                                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                                <span>{{ message }}</span>
+                                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% block content %}
+                    {% endblock %}
+                </main>
+            </div>
+        </div>
+
+    {% else %}
+        {% block auth_content %}
+        {% endblock %}
+    {% endif %}
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" data-turbo-eval="false"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" data-turbo-eval="false"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js" data-turbo-eval="false"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js" data-turbo-eval="false"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js" data-turbo-eval="false"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" data-turbo-eval="false"></script>
+
+    <script data-turbo-eval="false">
+        // ==========================================
+        // THEME MANAGEMENT
+        // ==========================================
+        const html = document.documentElement;
+
+        function updateThemeIcon(theme) {
+            const themeIcon = document.getElementById('themeIcon');
+            if (themeIcon) {
+                themeIcon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+        }
+
+        function setTheme(theme) {
+            html.setAttribute('data-theme', theme);
+            localStorage.setItem('syntexflow-theme', theme);
+            updateThemeIcon(theme);
+
+            // Optional: Sync with server if endpoint exists
+            if (typeof saveThemeToServer === 'function') {
+                saveThemeToServer(theme);
+            }
+        }
+
+        function toggleTheme() {
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            setTheme(next);
+        }
+
+        // Initialize icon on load
+        (function() {
+            const currentTheme = html.getAttribute('data-theme') || 'light';
+            updateThemeIcon(currentTheme);
+        })();
+
+        // ==========================================
+        // SIDEBAR MANAGEMENT
+        // ==========================================
+        function toggleDropdown(id) {
+            const dropdown = document.getElementById(id);
+            const trigger = document.querySelector(`[onclick="toggleDropdown('${id}')"]`);
+            if (dropdown) {
+                dropdown.classList.toggle('show');
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', dropdown.classList.contains('show'));
+                }
+            }
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('mainSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar && overlay) {
+                sidebar.classList.toggle('show');
+                overlay.classList.toggle('active');
+                document.body.style.overflow = sidebar.classList.contains('show') ? 'hidden' : '';
+            }
+        }
+
+        function toggleNavbarCollapsed() {
+            const collapsed = document.documentElement.classList.toggle('navbar-collapsed');
+            try {
+                localStorage.setItem('syntexflow-navbar-collapsed', collapsed ? '1' : '0');
+            } catch (e) {
+                // Ignore storage errors (private mode, etc.)
+            }
+        }
+
+        function toggleSidebarCollapsed() {
+            const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+            try {
+                localStorage.setItem('syntexflow-sidebar-collapsed', collapsed ? '1' : '0');
+            } catch (e) {
+                // Ignore storage errors (private mode, etc.)
+            }
+        }
+
+        // Alerts persist until the user dismisses them (no auto-hide)
+
+        function initializePageWidgets() {
+            $('.select2').not('.select2-hidden-accessible').select2({
+                theme: 'bootstrap-5',
+                width: '100%'
+            });
+
+            $('.datatable').each(function() {
+                if ($.fn.DataTable.isDataTable(this)) return;
+                $(this).DataTable({
+                    pageLength: 25,
+                    responsive: true,
+                    language: {
+                        search: "_INPUT_",
+                        searchPlaceholder: "Search..."
+                    }
+                });
+            });
+        }
+
+        function enableTurboForms() {
+            document.querySelectorAll('form[method="post" i]').forEach(function(form) {
+                if (form.hasAttribute('data-turbo') || form.id === 'deleteForm') return;
+
+                const actionPath = new URL(form.action || location.href, location.href).pathname.toLowerCase();
+                if (/delete|approve|reject|logout|login|merge|cancel|import|export|download|bulk|report|filter|search|switch/.test(actionPath)) return;
+
+                form.setAttribute('data-turbo', 'true');
+            });
+        }
+
+        function initializeTurboPage() {
+            initializePageWidgets();
+            enableTurboForms();
+        }
+
+        document.addEventListener('turbo:load', initializeTurboPage);
+        document.addEventListener('turbo:before-cache', function() {
+            if (window.dashboardRefreshTimer) {
+                clearTimeout(window.dashboardRefreshTimer);
+                delete window.dashboardRefreshTimer;
+            }
+        });
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!window.Turbo) initializeTurboPage();
+        });
+
+        // Stock level helper function
+        function getStockLevelClass(stock, reorderLevel) {
+            if (stock <= 0) return 'out-of-stock';
+            if (stock <= reorderLevel) return 'low-stock';
+            if (stock <= reorderLevel * 2) return 'medium-stock';
+            return 'high-stock';
+        }
+
+        function getStockLevelText(stock, reorderLevel) {
+            if (stock <= 0) return 'Out of Stock';
+            if (stock <= reorderLevel) return 'Low Stock';
+            if (stock <= reorderLevel * 2) return 'Medium Stock';
+            return 'Good Stock';
+        }
+
+        // Product barcode scanner integration
+        let barcodeBuffer = '';
+        let barcodeTimer;
+
+        document.addEventListener('keypress', function(e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') {
+                clearTimeout(barcodeTimer);
+                barcodeBuffer += e.key;
+
+                barcodeTimer = setTimeout(function() {
+                    if (barcodeBuffer.length > 5) {
+                        window.location.href = '/inventory/api/barcode-lookup/?barcode=' + barcodeBuffer;
+                    }
+                    barcodeBuffer = '';
+                }, 50);
+            }
+        });
+
+        // ==========================================
+        // FAST NAVIGATION: orbital loader + hover prefetch
+        // ==========================================
+        (function() {
+            let hideTimer = null;
+            let safetyTimer = null;
+
+            function showLoader() {
+                const loader = document.getElementById('sfLoader');
+                if (!loader) return;
+                clearTimeout(hideTimer);
+                loader.classList.add('show');
+                loader.setAttribute('aria-hidden', 'false');
+                // Safety net: never let the overlay stick (downloads, blocked navs)
+                clearTimeout(safetyTimer);
+                safetyTimer = setTimeout(hideLoader, 10000);
+            }
+
+            function hideLoader() {
+                const loader = document.getElementById('sfLoader');
+                if (!loader) return;
+                clearTimeout(safetyTimer);
+                hideTimer = setTimeout(function() {
+                    loader.classList.remove('show');
+                    loader.setAttribute('aria-hidden', 'true');
+                }, 80);
+            }
+
+            // Covers initial load and back/forward cache restores
+            window.addEventListener('pageshow', hideLoader);
+            window.addEventListener('load', hideLoader);
+            document.addEventListener('turbo:load', hideLoader);
+
+            function isInternalNav(a) {
+                if (!a || !a.getAttribute('href')) return false;
+                const href = a.getAttribute('href');
+                if (href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) return false;
+                if (a.target === '_blank' || a.hasAttribute('download')) return false;
+                if (a.dataset.bsToggle || a.hasAttribute('onclick')) return false;
+                let url;
+                try { url = new URL(a.href, location.href); } catch (err) { return false; }
+                return url.origin === location.origin;
+            }
+
+            // Instant feedback on every internal click
+            document.addEventListener('click', function(e) {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const a = e.target.closest('a[href]');
+                if (!isInternalNav(a)) return;
+                const url = new URL(a.href, location.href);
+                if (url.pathname === location.pathname && url.search === location.search) return;
+                showLoader();
+            });
+
+            // AJAX forms already preventDefault; only show for real submissions
+            document.addEventListener('submit', function(e) {
+                if (e.defaultPrevented) return;
+                showLoader();
+            });
+
+            // Hover prefetch: warm the cache so the click navigates immediately
+            const prefetched = new Set();
+            document.addEventListener('pointerover', function(e) {
+                if (e.pointerType === 'touch') return;
+                const a = e.target.closest && e.target.closest('a[href]');
+                if (!isInternalNav(a)) return;
+                const url = new URL(a.href, location.href);
+                const key = url.pathname + url.search;
+                if (prefetched.has(key)) return;
+                prefetched.add(key);
+                const link = document.createElement('link');
+                link.rel = 'prefetch';
+                link.href = url.href;
+                link.as = 'document';
+                document.head.appendChild(link);
+            });
+        })();
+    </script>
+
+    <!--======================================= CHATTING ================================================-->
+    {% if user.is_authenticated %}
+    <a href="{% url 'chatting:chat_list' %}" class="floating-care" title="Open notifications / chat" aria-label="Open notifications">
+        <i class="fas fa-headset icon" aria-hidden="true"></i>
+        {% if chat_unread_count and chat_unread_count > 0 %}
+            <span class="badge-unread">{{ chat_unread_count }}</span>
+        {% endif %}
+    </a>
+    {% endif %}
+    <!--======================================= CHATTING ================================================-->
+
+    <script>
+        (function() {
+            const installButton = document.getElementById('installAppButton');
+            if (!installButton) return;
+
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                || window.navigator.standalone === true;
+            if (isStandalone) return;
+
+            let installPrompt = null;
+            const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent)
+                || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+
+            window.addEventListener('beforeinstallprompt', function(event) {
+                event.preventDefault();
+                installPrompt = event;
+                installButton.hidden = false;
+            });
+
+            if (isIOS) installButton.hidden = false;
+
+            installButton.addEventListener('click', async function() {
+                if (!installPrompt) {
+                    if (isIOS) {
+                        window.alert('To install SyntexFlow, tap Share in your browser, then choose “Add to Home Screen”.');
+                    } else {
+                        installButton.hidden = true;
+                    }
+                    return;
+                }
+
+                const prompt = installPrompt;
+                installPrompt = null;
+                prompt.prompt();
+                await prompt.userChoice;
+                installButton.hidden = true;
+            });
+
+            window.addEventListener('appinstalled', function() {
+                installPrompt = null;
+                installButton.hidden = true;
+            });
+        })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

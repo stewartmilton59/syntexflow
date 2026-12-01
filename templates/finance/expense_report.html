@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Expense Records - AgentFlow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h4 class="mb-1"><i class="fas fa-receipt me-2 text-warning"></i>Expense Records</h4>
+            <p class="text-muted small mb-0">Every recorded expense for the selected period, ready to export.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'finance:expense_report_pdf' %}?from_date={{ start|date:'Y-m-d' }}&to_date={{ end|date:'Y-m-d' }}&category={{ category_filter }}&payment_method={{ payment_filter }}&q={{ search }}"
+               class="btn btn-outline-danger" target="_blank">
+                <i class="fas fa-file-pdf me-1"></i> Export PDF
+            </a>
+            <a href="{% url 'finance:expense_report_excel' %}?from_date={{ start|date:'Y-m-d' }}&to_date={{ end|date:'Y-m-d' }}&category={{ category_filter }}&payment_method={{ payment_filter }}&q={{ search }}"
+               class="btn btn-outline-success">
+                <i class="fas fa-file-excel me-1"></i> Export Excel
+            </a>
+            <a href="{% url 'finance:expense_list' %}" class="btn btn-outline-primary">
+                <i class="fas fa-money-bill-wave me-1"></i> Manage Expenses
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Total Expenses</div>
+                    <h3 class="fw-bold mb-0" style="color: var(--brand-gold, #CDAB52);">{{ currency_symbol }} {{ total|floatformat:2|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Records</div>
+                    <h3 class="fw-bold mb-0" style="color: var(--brand-navy, #0E2F54);">{{ count|intcomma }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Average Expense</div>
+                    <h3 class="fw-bold mb-0" style="color: var(--brand-green, #1A6C35);">
+                        {% if count %}{{ currency_symbol }} {% widthratio total count 1 %}{% else %}{{ currency_symbol }} 0{% endif %}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Period</div>
+                    <h6 class="fw-bold mb-0 mt-2">{{ start|date:"d M Y" }} &ndash; {{ end|date:"d M Y" }}</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">From Date</label>
+                    <input type="date" name="from_date" value="{{ start|date:'Y-m-d' }}" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">To Date</label>
+                    <input type="date" name="to_date" value="{{ end|date:'Y-m-d' }}" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Category</label>
+                    <select name="category" class="form-select">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>
+                            {% if cat.is_frequent %}★ {% endif %}{{ cat.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Payment Method</label>
+                    <select name="payment_method" class="form-select">
+                        <option value="">All Methods</option>
+                        {% for key, label in payment_methods %}
+                        <option value="{{ key }}" {% if payment_filter == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Search</label>
+                    <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Description / Paid to...">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <!-- Breakdown by method -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-wallet me-2"></i>By Payment Method</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Method</th>
+                                    <th class="text-center">Records</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in method_breakdown %}
+                                <tr>
+                                    <td>{{ m.label }}</td>
+                                    <td class="text-center">{{ m.count }}</td>
+                                    <td class="text-end fw-bold">{{ currency_symbol }} {{ m.total|floatformat:2|intcomma }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center text-muted py-3">No data.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Breakdown by category -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-folder-open me-2"></i>Top Categories</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Category</th>
+                                    <th class="text-center">Records</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in by_category %}
+                                <tr>
+                                    <td>
+                                        {% if c.category__name %}
+                                        <span class="badge" style="background-color: {{ c.category__color|default:'#4D1018' }};">{{ c.category__name }}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Uncategorized</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">{{ c.count }}</td>
+                                    <td class="text-end fw-bold">{{ currency_symbol }} {{ c.total|floatformat:2|intcomma }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center text-muted py-3">No data.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Records Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header">
+            <h5 class="card-title mb-0"><i class="fas fa-table me-2"></i>Expense Records</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="text-center" style="width: 50px;">#</th>
+                            <th>Expense No.</th>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Method</th>
+                            <th>Paid To</th>
+                            <th class="text-end">Amount</th>
+                            <th>Recorded By</th>
+                            <th class="text-center" style="width: 90px;">Export</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td class="text-center">{{ expenses.start_index|add:forloop.counter0 }}</td>
+                            <td><code>{{ expense.expense_number }}</code></td>
+                            <td>{{ expense.expense_date|date:"Y-m-d" }}</td>
+                            <td>
+                                {% if expense.category %}
+                                <span class="badge" style="background-color: {{ expense.category.color }};">
+                                    {% if expense.category.is_frequent %}★ {% endif %}{{ expense.category.name }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary">Uncategorized</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ expense.description|default:"-" }}</td>
+                            <td><span class="badge bg-info">{{ expense.get_payment_method_display }}</span></td>
+                            <td>{{ expense.paid_to|default:"-" }}</td>
+                            <td class="text-end fw-bold">{{ currency_symbol }} {{ expense.amount|floatformat:2|intcomma }}</td>
+                            <td>{% if expense.created_by %}{{ expense.created_by.get_full_name|default:expense.created_by.username }}{% else %}-{% endif %}</td>
+                            <td class="text-center">
+                                <a href="{% url 'finance:expense_pdf' expense.id %}" target="_blank"
+                                   class="btn btn-sm btn-outline-danger" title="Export this record to PDF">
+                                    <i class="fas fa-file-pdf"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-5">
+                                <i class="fas fa-inbox fa-2x mb-3"></i>
+                                <p class="mb-0">No expenses found for the selected period.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if expenses %}
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td colspan="7" class="text-end">Page Total</td>
+                            <td class="text-end">{{ currency_symbol }} {{ total|floatformat:2|intcomma }}</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+        {% if expenses.has_other_pages %}
+        <div class="card-body py-3">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    {% if expenses.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ expenses.previous_page_number }}&from_date={{ start|date:'Y-m-d' }}&to_date={{ end|date:'Y-m-d' }}&category={{ category_filter }}&payment_method={{ payment_filter }}&q={{ search }}">Previous</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">Page {{ expenses.number }} of {{ expenses.paginator.num_pages }}</span></li>
+                    {% if expenses.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ expenses.next_page_number }}&from_date={{ start|date:'Y-m-d' }}&to_date={{ end|date:'Y-m-d' }}&category={{ category_filter }}&payment_method={{ payment_filter }}&q={{ search }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

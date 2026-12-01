@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyntexFlow - User Manual</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Source+Sans+3:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+        :root {
+            --primary: #1a365d;
+            --primary-light: #2c5282;
+            --primary-lighter: #ebf4ff;
+            --accent: #2b6cb0;
+            --accent-light: #3182ce;
+            --text: #1a202c;
+            --text-muted: #4a5568;
+            --text-light: #718096;
+            --bg: #f7fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --border-dark: #cbd5e0;
+            --code-bg: #edf2f7;
+            --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+            --radius: 4px;
+            --success: #276749;
+            --success-bg: #f0fff4;
+            --warning: #744210;
+            --warning-bg: #fffff0;
+            --danger: #9b2c2c;
+            --danger-bg: #fff5f5;
+            --info: #2a4365;
+            --info-bg: #ebf8ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Source Sans 3', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        /* --- PRINT HEADER --- */
+        .print-header {
+            display: none;
+        }
+
+        /* --- NAVIGATION BAR --- */
+        .doc-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: var(--primary);
+            color: #fff;
+            padding: 0 2rem;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .doc-nav-brand {
+            font-family: 'Merriweather', Georgia, serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fff;
+            text-decoration: none;
+            letter-spacing: 0.5px;
+        }
+
+        .doc-nav-brand span {
+            font-weight: 300;
+            opacity: 0.8;
+            margin-left: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .doc-nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .doc-nav-actions a,
+        .doc-nav-actions button {
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-size: 0.85rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: var(--radius);
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.08);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .doc-nav-actions a:hover,
+        .doc-nav-actions button:hover {
+            background: rgba(255,255,255,0.18);
+            color: #fff;
+            border-color: rgba(255,255,255,0.35);
+        }
+
+        /* --- LAYOUT --- */
+        .layout {
+            display: flex;
+            margin-top: 56px;
+            min-height: calc(100vh - 56px);
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            position: fixed;
+            top: 56px;
+            left: 0;
+            bottom: 0;
+            width: 280px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 1.5rem 0;
+            z-index: 50;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-title {
+            font-family: 'Merriweather', Georgia, serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-light);
+            padding: 0 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .sidebar ul {
+            list-style: none;
+        }
+
+        .sidebar li a {
+            display: block;
+            padding: 0.4rem 1.5rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.88rem;
+            border-left: 3px solid transparent;
+            transition: all 0.15s;
+        }
+
+        .sidebar li a:hover {
+            color: var(--primary);
+            background: var(--primary-lighter);
+            border-left-color: var(--accent-light);
+        }
+
+        .sidebar li a.active {
+            color: var(--primary);
+            background: var(--primary-lighter);
+            border-left-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .sidebar .sub-item a {
+            padding-left: 2.5rem;
+            font-size: 0.83rem;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 0.75rem 1.5rem;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            margin-left: 280px;
+            flex: 1;
+            padding: 2.5rem 3rem 4rem;
+            max-width: 900px;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            font-family: 'Merriweather', Georgia, serif;
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            line-height: 1.3;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 0.75rem;
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            color: var(--text-light);
+            margin-bottom: 2rem;
+            font-weight: 400;
+        }
+
+        h2 {
+            font-family: 'Merriweather', Georgia, serif;
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        h3 {
+            font-family: 'Source Sans 3', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-light);
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        h4 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        /* --- LISTS --- */
+        ul, ol {
+            margin: 0.5rem 0 1.25rem 1.5rem;
+        }
+
+        li {
+            margin-bottom: 0.35rem;
+        }
+
+        li > ul, li > ol {
+            margin-top: 0.35rem;
+            margin-bottom: 0;
+        }
+
+        /* --- TABLES --- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.25rem 0;
+            font-size: 0.9rem;
+            box-shadow: var(--shadow);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        thead {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        th {
+            padding: 0.7rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--code-bg);
+        }
+
+        tbody tr:hover {
+            background: var(--primary-lighter);
+        }
+
+        /* --- CODE --- */
+        code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85em;
+            background: var(--code-bg);
+            padding: 0.15em 0.4em;
+            border-radius: 3px;
+            color: var(--danger);
+            border: 1px solid var(--border);
+        }
+
+        pre {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 1.25rem;
+            border-radius: var(--radius);
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            box-shadow: var(--shadow);
+        }
+
+        pre code {
+            background: none;
+            color: inherit;
+            border: none;
+            padding: 0;
+            font-size: inherit;
+        }
+
+        /* --- CALLOUT BOXES --- */
+        .callout {
+            padding: 1rem 1.25rem;
+            margin: 1.25rem 0;
+            border-radius: var(--radius);
+            border-left: 4px solid;
+            font-size: 0.93rem;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .callout-info {
+            background: var(--info-bg);
+            border-color: var(--accent);
+            color: var(--info);
+        }
+
+        .callout-warning {
+            background: var(--warning-bg);
+            border-color: #d69e2e;
+            color: var(--warning);
+        }
+
+        .callout-danger {
+            background: var(--danger-bg);
+            border-color: #e53e3e;
+            color: var(--danger);
+        }
+
+        .callout-success {
+            background: var(--success-bg);
+            border-color: #48bb78;
+            color: var(--success);
+        }
+
+        /* --- HORIZONTAL RULE --- */
+        hr {
+            border: none;
+            border-top: 2px solid var(--border);
+            margin: 2.5rem 0;
+        }
+
+        /* --- PERMISSION BADGES --- */
+        .badge {
+            display: inline-block;
+            padding: 0.15em 0.55em;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-yes {
+            background: #c6f6d5;
+            color: #276749;
+        }
+
+        .badge-no {
+            background: #fed7d7;
+            color: #9b2c2c;
+        }
+
+        .badge-partial {
+            background: #fefcbf;
+            color: #744210;
+        }
+
+        /* --- BACK TO TOP --- */
+        .back-to-top {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 42px;
+            height: 42px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            transform: translateY(10px);
+            z-index: 200;
+            font-size: 1.1rem;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .back-to-top:hover {
+            background: var(--primary-light);
+        }
+
+        /* --- RESPONSIVE --- */
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            bottom: 2rem;
+            left: 2rem;
+            width: 42px;
+            height: 42px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+            z-index: 200;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+                box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 2rem 1.5rem 4rem;
+            }
+            .sidebar-toggle {
+                display: flex;
+            }
+            h1 { font-size: 1.7rem; }
+            h2 { font-size: 1.3rem; }
+        }
+
+        /* --- PRINT --- */
+        @media print {
+            .doc-nav, .sidebar, .sidebar-toggle, .back-to-top { display: none !important; }
+            .layout { display: block; margin-top: 0; }
+            .main-content { margin-left: 0; padding: 0; max-width: 100%; }
+            .print-header { display: block; text-align: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 2px solid #000; }
+            .print-header h1 { font-size: 1.8rem; border: none; color: #000; }
+            .print-header p { color: #555; }
+            body { font-size: 11pt; background: #fff; }
+            table { box-shadow: none; border: 1px solid #ccc; }
+            thead { background: #333 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .callout { border: 1px solid #ccc; }
+            h2 { page-break-before: always; }
+            h2:first-of-type { page-break-before: avoid; }
+            pre { background: #f5f5f5 !important; color: #333 !important; border: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Print-only header -->
+<div class="print-header">
+    <h1>SyntexFlow User Manual</h1>
+    <p>Pharmacy Management &amp; Point-of-Sale System &mdash; Updated 18 October 2026</p>
+</div>
+
+<!-- Top Navigation Bar -->
+<nav class="doc-nav">
+    <a href="#" class="doc-nav-brand">SyntexFlow <span>User Manual</span></a>
+    <div class="doc-nav-actions">
+        <a href="#section-20" title="Roles and access">&#9733; Roles &amp; Access</a>
+        <button onclick="window.print()" title="Print this manual">&#128424; Print</button>
+        <a href="/" title="Back to Application">&#8592; Back to App</a>
+    </div>
+</nav>
+
+<div class="layout">
+
+<!-- Sidebar / Table of Contents -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-title">Table of Contents</div>
+    <ul>
+        <li><a href="#section-1">1. Getting Started</a></li>
+        <li><a href="#section-2">2. Login &amp; Authentication</a></li>
+        <li><a href="#section-3">3. User Roles Overview</a></li>
+        <li><a href="#section-4">4. Dashboard</a></li>
+        <li><a href="#section-5">5. Point of Sale (POS)</a></li>
+        <li><a href="#section-6">6. Sales Management</a></li>
+        <li><a href="#section-7">7. Proforma / Quotations</a></li>
+        <li><a href="#section-8">8. Customer Management</a></li>
+        <li><a href="#section-9">9. Credit Management</a></li>
+        <li><a href="#section-10">10. Inventory Management</a></li>
+        <li><a href="#section-11">11. Stock Management</a></li>
+        <li><a href="#section-12">12. Purchases</a></li>
+        <li><a href="#section-13">13. Finance &amp; Expenses</a></li>
+        <li><a href="#section-14">14. Reports</a></li>
+        <li><a href="#section-15">15. User Management</a></li>
+        <li><a href="#section-16">16. Activity Logs &amp; Audit Trail</a></li>
+        <li><a href="#section-17">17. Notifications</a></li>
+        <li><a href="#section-18">18. Chat / Messaging</a></li>
+        <li><a href="#section-19">19. Settings</a></li>
+        <li><a href="#section-20">20. Roles &amp; Access</a></li>
+        <li><a href="#section-21">21. Troubleshooting</a></li>
+    </ul>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-title">Quick Links</div>
+    <ul>
+        <li><a href="#section-20">&#9733; Roles &amp; Access</a></li>
+        <li><a href="#section-3">&#128100; Role Descriptions</a></li>
+        <li><a href="#section-5">&#128179; POS Guide</a></li>
+        <li><a href="#section-10">&#128230; Inventory Guide</a></li>
+    </ul>
+</aside>
+
+<!-- Main Content -->
+<main class="main-content">
+
+<!-- ============================================================ -->
+<!-- SECTION 1 -->
+<!-- ============================================================ -->
+<h1 id="section-1">SyntexFlow User Manual</h1>
+<p class="subtitle">Pharmacy Management &amp; Point-of-Sale System &mdash; Updated 16 November 2026</p>
+
+<h2>1. Getting Started</h2>
+<p>SyntexFlow is a pharmacy management and point-of-sale system designed to streamline daily operations. It provides tools for:</p>
+<ul>
+    <li><strong>Sales</strong> &mdash; Process transactions via the POS terminal</li>
+    <li><strong>Inventory</strong> &mdash; Manage products, stock levels, batch tracking, and expiry monitoring</li>
+    <li><strong>Purchases</strong> &mdash; Create purchase orders and manage supplier relationships</li>
+    <li><strong>Finance</strong> &mdash; Track expenses, view profit &amp; loss reports, and analyze financial performance</li>
+    <li><strong>Customers</strong> &mdash; Maintain customer profiles and credit accounts</li>
+    <li><strong>Users</strong> &mdash; Role-based access control for secure multi-user environments</li>
+</ul>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Note</div>
+    Contact your administrator if you need an account created or access to a company changed. If your account belongs to more than one company, use the company selector in the navigation to switch between the companies assigned to you. Company records are kept separate.
+</div>
+
+<!-- ============================================================ -->
+<!-- SECTION 2 -->
+<!-- ============================================================ -->
+<h2 id="section-2">2. Login &amp; Authentication</h2>
+
+<h3>Logging In</h3>
+<ol>
+    <li>Navigate to the login page at <code>/accounts/login/</code></li>
+    <li>Enter your <strong>user name OR email address</strong> and <strong>password</strong></li>
+    <li>Click <strong>Login</strong></li>
+</ol>
+
+<h3>Security Features</h3>
+<table>
+    <thead><tr><th>Feature</th><th>Details</th></tr></thead>
+    <tbody>
+        <tr><td>Login protection</td><td>Repeated failed attempts may temporarily prevent another login. Contact your administrator if you remain unable to sign in.</td></tr>
+        <tr><td>Session timeout</td><td>Your session may expire; sign in again when prompted.</td></tr>
+        <tr><td>Activity logging</td><td>Some actions are recorded for operational review.</td></tr>
+    </tbody>
+</table>
+
+<h3>Logging Out</h3>
+<p>Use the <strong>Logout</strong> action in the navigation menu to end your current session.</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 3 -->
+<!-- ============================================================ -->
+<h2 id="section-3">3. User Roles Overview</h2>
+<p>The system has six role labels. The pages and actions available to an account depend on its assigned role, company membership, and any administrator-level access.</p>
+
+<table>
+    <thead>
+        <tr><th>Role</th><th>General purpose</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Administrator</strong></td><td>Administration and oversight</td><td>Can manage users and system/company configuration where enabled.</td></tr>
+        <tr><td><strong>Manager</strong></td><td>Operational management</td><td>Works with day-to-day sales, inventory, purchases, and reporting where enabled.</td></tr>
+        <tr><td><strong>Pharmacist</strong></td><td>Pharmacy operations</td><td>Typically works with sales and product/stock workflows where enabled.</td></tr>
+        <tr><td><strong>Cashier</strong></td><td>Point-of-sale operations</td><td>Processes sales; access to other sales and management pages may be limited.</td></tr>
+        <tr><td><strong>Auditor</strong></td><td>Review and oversight</td><td>Access varies by page; do not assume every page is read-only.</td></tr>
+        <tr><td><strong>Sales</strong></td><td>Sales operations</td><td>Works with POS and related customer/credit workflows where enabled.</td></tr>
+    </tbody>
+</table>
+
+<div class="callout callout-warning">
+    <div class="callout-title">&#9888;&#65039; Important</div>
+    Available actions are enforced by the application and can vary by page and company. If you receive an access-denied message, contact your administrator; see <a href="#section-20"><strong>Section 20: Roles &amp; Access</strong></a>.
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 4 -->
+<!-- ============================================================ -->
+<h2 id="section-4">4. Dashboard</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<p>The main dashboard at <code>/core/dashboard/</code> provides a comprehensive overview of your business operations.</p>
+
+<h3>Sales Summary</h3>
+<p>The dashboard sales cards show <strong>money actually received</strong>, not the full value of every invoice:</p>
+<ul>
+    <li><strong>Fully paid sales</strong> (cash, card, mobile money, bank transfer) count at their full invoice value on the sale date.</li>
+    <li><strong>Credit sales</strong> count only the amount collected: the down payment on the sale date, plus each later repayment on the day it is received.</li>
+    <li>The unpaid balance of a credit sale is <strong>not</strong> counted as sales. It appears under credit outstanding until the customer pays.</li>
+    <li>Yesterday's sales with <strong>percentage change</strong> comparison</li>
+    <li>Weekly, monthly, and yearly totals use the same cash-received rule.</li>
+</ul>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Why a credit sale looks smaller</div>
+    If an invoice is 100,000 and the customer pays 40,000, the dashboard records 40,000 on the sale date. When the customer pays the remaining 60,000 later, that day's sales increase by 60,000. This keeps the daily sales figure aligned with cash actually received.
+</div>
+
+<h3>Inventory Summary</h3>
+<ul>
+    <li>Total stock quantity and value (at cost)</li>
+    <li>Selling value and expected profit</li>
+    <li>Low stock and out-of-stock alert counts</li>
+</ul>
+
+<h3>Charts &amp; Analytics</h3>
+<ul>
+    <li>Last 7 days sales chart (cash received, including credit repayments)</li>
+    <li>Last 6 months monthly chart (same cash-received rule)</li>
+    <li>Payment methods breakdown (pie chart)</li>
+    <li>Top 10 products by quantity sold</li>
+</ul>
+
+<h3>Recent Activity</h3>
+<ul>
+    <li>Last 10 sales</li>
+    <li>Last 10 pending/partial credit records</li>
+    <li>Total credit outstanding</li>
+    <li>Last 15 user activities</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 5 -->
+<!-- ============================================================ -->
+<h2 id="section-5">5. Point of Sale (POS)</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<p>The POS is the <strong>default home page</strong> after login. Navigate to <code>/</code> or <code>/pos/</code>.</p>
+
+<h3>Making a Sale</h3>
+
+<h4>Step 1: Add Products to the Cart</h4>
+<ul>
+    <li><strong>Search</strong> by product name in the search bar</li>
+    <li><strong>Scan</strong> a barcode using a barcode scanner</li>
+    <li><strong>Click</strong> on a product from the product grid</li>
+</ul>
+
+<h4>Step 2: Manage the Cart</h4>
+<ul>
+    <li>Adjust quantities using <strong>+/-</strong> buttons or type a number directly</li>
+    <li>Remove items with the delete button</li>
+    <li>View subtotal per item and cart total at the bottom</li>
+</ul>
+
+<h4>Step 3: Select a Customer (Optional)</h4>
+<ul>
+    <li>Search and select an existing customer from the dropdown</li>
+    <li>Or enter a walk-in customer name in the text field</li>
+</ul>
+
+<h4>Step 4: Complete the Transaction</h4>
+<table>
+    <thead><tr><th>Action</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Save Sale</strong></td><td>Creates a real sale that deducts from inventory</td></tr>
+        <tr><td><strong>Save Proforma</strong></td><td>Creates a quotation with no stock impact</td></tr>
+
+    </tbody>
+</table>
+
+<h3>Payment Methods</h3>
+<table>
+    <thead><tr><th>Method</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td>Cash</td><td>Physical cash payment</td></tr>
+        <tr><td>Card</td><td>Credit/debit card payment</td></tr>
+        <tr><td>Mobile Money</td><td>Mobile payment (M-Pesa, Tigo Pesa, etc.)</td></tr>
+        <tr><td>Bank Transfer</td><td>Direct bank transfer</td></tr>
+
+        <tr><td>Credit</td><td>Leave the unpaid balance as a credit the customer will settle later</td></tr>
+    </tbody>
+</table>
+
+<h3>Partial Payment (Credit Sale)</h3>
+<p>A sale does not have to be paid in full at the counter. To sell on partial payment:</p>
+<ol>
+    <li>Add the products and select or enter the customer as usual.</li>
+    <li>Enter the <strong>amount the customer is paying now</strong>. It can be any amount from zero up to the invoice total.</li>
+    <li>Complete the sale. The sale is saved as <strong>Completed</strong> and the goods leave stock immediately.</li>
+    <li>The unpaid balance is automatically added to <a href="#section-9">Credit Management</a> for that customer.</li>
+</ol>
+
+<h3>Sale Completion Flow</h3>
+<table>
+    <thead><tr><th>Payment</th><th>What happens</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><strong>Paid in full</strong></td>
+            <td>Sale is completed, stock is deducted, and no credit record is created.</td>
+        </tr>
+        <tr>
+            <td><strong>Part payment</strong></td>
+            <td>
+                Sale is completed and stock is deducted. The amount paid is stored on the sale.
+                A credit record is created for the outstanding balance, and the sale shows
+                <strong>Completed</strong> with payment status <strong>Partially Paid</strong>.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>No payment (full credit)</strong></td>
+            <td>
+                Sale is completed and stock is deducted. The whole invoice becomes credit and the
+                sale shows <strong>Completed</strong> with payment status <strong>Unpaid</strong>.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="callout callout-warning">
+    <div class="callout-title">&#9888;&#65039; Important</div>
+    Credit does not postpone the sale. The customer takes the goods now, stock is reduced now, and the unpaid amount remains as a balance owed on the credit record. The customer's outstanding balance increases by the unpaid amount.
+</div>
+
+<h3>Receipts</h3>
+<p>Use the receipt action on the sale to view or print its receipt. Follow the sharing instructions shown in the application if a public receipt link is available.</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 6 -->
+<!-- ============================================================ -->
+<h2 id="section-6">6. Sales Management</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company. Lists and actions may be limited to the records available to your account.</p>
+
+<h3>Viewing Sales</h3>
+<p>Navigate to <code>/sales/</code> to see all sales. Use filters to narrow results:</p>
+<ul>
+    <li><strong>Status:</strong> Pending, Completed</li>
+    <li><strong>Payment status:</strong> Unpaid, Partial, Paid</li>
+    <li><strong>Date range</strong> filter</li>
+    <li><strong>Search</strong> by invoice number or customer name</li>
+</ul>
+
+<p>A credit sale normally shows <strong>Status: Completed</strong> together with <strong>Payment status: Partially Paid</strong> or <strong>Unpaid</strong>. That combination is expected: the sale is finished and the goods have left stock, but part of the invoice is still owed.</p>
+
+<p>The <strong>Today's Sales</strong> summary at the top of the list follows the dashboard rule: fully paid invoices count in full, while credit sales count only the money received today (down payments and credit repayments).</p>
+
+<h3>Sale Details</h3>
+<p>Click on any sale to view complete details:</p>
+<ul>
+    <li>All line items with quantities, prices, discounts, and taxes</li>
+    <li>Payment history, including the down payment and later credit repayments</li>
+    <li>Credit records showing the invoice value, amount paid, and <strong>remaining balance</strong></li>
+    <li>Sale status, payment status, dates, and notes</li>
+</ul>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Collecting the balance</div>
+    To collect the outstanding amount on a completed credit sale, open <a href="#section-9">Credit Management</a> and record a payment against the credit record. The sale and credit balances update automatically.
+</div>
+
+<h3>Editing &amp; Deleting Sales</h3>
+<ul>
+    <li>Only <strong>pending</strong> or <strong>proforma</strong> sales can be edited or deleted</li>
+    <li>Stock is automatically restored when a sale is deleted</li>
+    <li><strong>Cashiers</strong> can only manage payments for sales <strong>they created</strong></li>
+</ul>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Returns</div>
+    A customer-return workflow is not currently available in the sales pages. For a stock correction, use the authorized stock-adjustment process and record the reason.
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 7 -->
+<!-- ============================================================ -->
+<h2 id="section-7">7. Proforma / Quotations</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>Creating a Proforma</h3>
+<ol>
+    <li>In the POS, add products to the cart</li>
+    <li>Click <strong>Save Proforma</strong></li>
+    <li>A proforma invoice is created with <strong>no stock impact</strong></li>
+</ol>
+
+<h3>Converting to Sale</h3>
+<ol>
+    <li>Navigate to <code>/proformas/</code></li>
+    <li>Select a proforma from the list</li>
+    <li>Click <strong>Convert to Sale</strong></li>
+    <li>The system validates stock availability</li>
+    <li>Optionally enter a payment amount during conversion</li>
+    <li>Stock is deducted upon conversion</li>
+</ol>
+
+<p>If the payment entered during conversion is less than the invoice total:</p>
+<ul>
+    <li>The sale is completed and stock is deducted immediately.</li>
+    <li>The amount paid is recorded as the down payment on the sale.</li>
+    <li>The remaining balance becomes a credit record for the customer, visible under <a href="#section-9">Credit Management</a>.</li>
+</ul>
+
+<h3>Printing</h3>
+<p>Use the proforma's <strong>Print</strong> action to produce a printable version. Printed proformas currently state a 30-day validity period.</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 8 -->
+<!-- ============================================================ -->
+<h2 id="section-8">8. Customer Management</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>Customer Types</h3>
+<table>
+    <thead><tr><th>Type</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Regular</strong></td><td>Standard individual customer</td></tr>
+        <tr><td><strong>Wholesale</strong></td><td>Wholesale buyer with potential bulk pricing</td></tr>
+        <tr><td><strong>VIP</strong></td><td>Premium customer with special treatment</td></tr>
+        <tr><td><strong>Corporate</strong></td><td>Business/organization with TIN and FIN numbers</td></tr>
+    </tbody>
+</table>
+
+<h3>Creating a Customer</h3>
+<p>Navigate to <code>/customers/create/</code> and fill in:</p>
+<ul>
+    <li>Name, phone (unique), email</li>
+    <li>Customer type (Regular / Wholesale / VIP / Corporate)</li>
+    <li>TIN and FIN numbers (for corporate customers)</li>
+    <li>Address</li>
+    <li>Credit limit</li>
+</ul>
+
+<div class="callout callout-success">
+    <div class="callout-title">&#10003; Automatic</div>
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 9 -->
+<!-- ============================================================ -->
+<h2 id="section-9">9. Credit Management</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>When a Credit Record Is Created</h3>
+<ol>
+    <li>A sale is completed with a payment amount lower than the invoice total. The payment can be a part payment or zero.</li>
+    <li>The sale is saved as <strong>Completed</strong>. If something was paid it shows <strong>Partially Paid</strong>; if nothing was paid it shows <strong>Unpaid</strong>.</li>
+    <li>A <strong>CreditRecord</strong> is created automatically for the unpaid balance.</li>
+    <li>Stock is deducted immediately. Credit does not postpone the sale or the stock movement.</li>
+</ol>
+
+<h3>What a Credit Record Tracks</h3>
+<table>
+    <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Credit Number</strong></td><td>System-generated identifier for the credit record.</td></tr>
+        <tr><td><strong>Invoice</strong></td><td>The completed sale this credit belongs to.</td></tr>
+        <tr><td><strong>Customer</strong></td><td>The customer who owes the balance.</td></tr>
+        <tr><td><strong>Credit Amount</strong></td><td>The full invoice value, including any amount already paid at the time of sale.</td></tr>
+        <tr><td><strong>Amount Paid</strong></td><td>Total received so far: the down payment plus every later credit repayment.</td></tr>
+        <tr><td><strong>Remaining Balance</strong></td><td>Credit Amount minus Amount Paid. This is what the customer still owes.</td></tr>
+        <tr><td><strong>Due Date</strong></td><td>Optional date by which the balance should be settled.</td></tr>
+        <tr><td><strong>Status</strong></td><td>Pending, Partially Paid, Paid, or Overdue.</td></tr>
+    </tbody>
+</table>
+
+<h4>Credit Status</h4>
+<table>
+    <thead><tr><th>Status</th><th>When it is used</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Pending</strong></td><td>No payment has been received yet.</td></tr>
+        <tr><td><strong>Partially Paid</strong></td><td>Some payment has been received and a balance remains.</td></tr>
+        <tr><td><strong>Paid</strong></td><td>The remaining balance is zero.</td></tr>
+        <tr><td><strong>Overdue</strong></td><td>The due date has passed and a balance is still outstanding.</td></tr>
+    </tbody>
+</table>
+
+<h3>Viewing Credits</h3>
+<p>Navigate to <code>/credits/</code> to see:</p>
+<ul>
+    <li>All credit records with a status filter</li>
+    <li>Total outstanding credit amount</li>
+    <li>Pending and overdue counts</li>
+    <li>Credit Amount, Amount Paid, and <strong>Remaining Balance</strong> for each record</li>
+</ul>
+
+<p>Click the view (eye) action to open the credit detail page, which shows the full credit information and the complete payment history for the linked sale.</p>
+
+<h3>Recording a Credit Payment (Part Payment)</h3>
+<ol>
+    <li>Open <code>/credits/</code>, or open the specific credit record and click <strong>Record / Complete Payment</strong>.</li>
+    <li>Click the green payment action next to the credit, or the <strong>Complete Payment</strong> button on the detail page.</li>
+    <li>The amount field is <strong>pre-filled with the remaining balance</strong>. To take a part payment, replace it with the amount the customer is paying now.</li>
+    <li>Select the payment method and add a reference number if needed.</li>
+    <li>Click <strong>Record Payment</strong>.</li>
+</ol>
+
+<p>Recording a payment will:</p>
+<ul>
+    <li>Create a Payment record marked as a <strong>Credit repayment</strong>.</li>
+    <li>Increase the credit's <strong>Amount Paid</strong> and reduce its <strong>Remaining Balance</strong>.</li>
+    <li>Update the linked sale's paid amount and payment status.</li>
+    <li>Reduce the customer's outstanding balance by the amount received.</li>
+</ul>
+
+<h3>Completing a Payment (Settling the Balance)</h3>
+<p>To settle the credit in full:</p>
+<ol>
+    <li>Open the credit's payment page.</li>
+    <li>Click <strong>Pay Full Balance</strong> if you changed the amount, or simply leave the pre-filled full balance.</li>
+    <li>Click <strong>Record Payment</strong>.</li>
+</ol>
+
+<p>When the remaining balance reaches zero:</p>
+<ul>
+    <li>The credit status becomes <strong>Paid</strong> and its remaining balance shows zero.</li>
+    <li>The linked sale becomes fully <strong>Paid</strong>.</li>
+    <li>The credit disappears from the outstanding total and from pending/overdue counts.</li>
+    <li>The record stays in the credit history for auditing and reporting.</li>
+</ul>
+
+<div class="callout callout-warning">
+    <div class="callout-title">&#9888;&#65039; Payment limits</div>
+    A payment cannot be larger than the remaining balance, and a credit that is already fully paid cannot be paid again. If a customer hands over more than the balance, record only the remaining balance and handle the change separately.
+</div>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; How credit affects sales figures</div>
+    Only money received counts in the dashboard's sales figures. The down payment counts on the sale date, and each later repayment counts on the day it is recorded. The invoice's unpaid balance never appears as sales revenue; it stays visible as outstanding credit until it is collected.
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 10 -->
+<!-- ============================================================ -->
+<h2 id="section-10">10. Inventory Management</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>Product Types</h3>
+<table>
+    <thead><tr><th>Type</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td>Medicines</td><td>Medicinal products</td></tr>
+        <tr><td>Supplements</td><td>Dietary and nutritional supplements</td></tr>
+        <tr><td>Medical Supplies</td><td>Medical and pharmacy supplies</td></tr>
+    </tbody>
+</table>
+
+<h3>Creating a Product</h3>
+<p>Navigate to <code>/inventory/products/create/</code> and fill in:</p>
+<ul>
+    <li><strong>Product information:</strong> Brand name, optional generic name, product type, batch number, expiry date, and pack size</li>
+    <li><strong>Pricing:</strong> Buying price, retail markup and price, and optional wholesale markup and price</li>
+    <li>The SKU is generated automatically. New products start with zero stock; stock is added through a purchase order or stock adjustment.</li>
+</ul>
+
+<h3>Importing Products (Excel)</h3>
+<ol>
+    <li>Download the template at <code>/inventory/import/products/template/</code></li>
+    <li>Fill in product data in the <code>.xlsx</code> file</li>
+    <li>Upload at <code>/inventory/import/products/</code></li>
+</ol>
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Supported Formats</div>
+    Use the downloaded template as the source of truth for supported columns. When markup values are omitted, the importer uses a 50% retail markup and a 10% wholesale markup. Review the import result and the product list afterward, especially when importing products that may already exist.
+</div>
+
+<h3>Merging Duplicate Products</h3>
+<p>Navigate to <code>/inventory/products/merge/</code> if that option is available to your account. Review the products carefully before confirming a merge; it can consolidate product records and related references.</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 11 -->
+<!-- ============================================================ -->
+<h2 id="section-11">11. Stock Management</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>Stock Levels</h3>
+<p>Navigate to <code>/inventory/stock/</code> to view current stock levels for all products. Use search and category filters to find specific items.</p>
+
+<h3>Stock Movements</h3>
+<p>Navigate to <code>/inventory/stock/movements/</code> to see the complete history of all stock changes:</p>
+<table>
+    <thead><tr><th>Movement Type</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td>Purchase</td><td>Stock added via purchase order</td></tr>
+        <tr><td>Sale</td><td>Stock deducted via sale</td></tr>
+        <tr><td>Adjustment</td><td>Manual stock adjustment</td></tr>
+        <tr><td>Transfer</td><td>Stock transferred between locations</td></tr>
+        <tr><td>Expired</td><td>Stock marked as expired</td></tr>
+        <tr><td>Damaged</td><td>Stock marked as damaged</td></tr>
+    </tbody>
+</table>
+
+<h3>Stock Adjustments</h3>
+<p>Navigate to <code>/inventory/stock/adjustments/</code> for manual stock corrections:</p>
+<ul>
+    <li>Reasons: Damage, Expiry, Theft, Miscount, Other</li>
+    <li>Creates a StockMovement record automatically</li>
+    <li>Generates a StockAlert if stock falls below reorder level</li>
+</ul>
+
+<h3>Stock Alerts</h3>
+<p>Navigate to <code>/inventory/stock/alerts/</code> to view:</p>
+<ul>
+    <li>Low stock alerts</li>
+    <li>Out of stock alerts</li>
+    <li>Expiring soon alerts (within 90 days)</li>
+    <li>Expired product alerts</li>
+</ul>
+
+<div class="callout callout-success">
+    <div class="callout-title">&#10003; Automatic</div>
+    Alerts are generated by stock conditions and may be resolved when stock levels recover above the reorder level.
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 12 -->
+<!-- ============================================================ -->
+<h2 id="section-12">12. Purchases</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>Purchase Orders</h3>
+<p>Navigate to <code>/purchases/</code> for the purchase order list.</p>
+
+<h4>Creating a Purchase Order</h4>
+<ol>
+    <li>Navigate to <code>/purchases/orders/create/</code></li>
+    <li>Enter supplier name, invoice number, and notes</li>
+    <li>Add line items for each product:
+        <ul>
+            <li>Search for and select an existing product. If it is not listed, use the <strong>+</strong> button beside the search field or <strong>Add New Product</strong>.</li>
+            <li>In the inline product form, enter the brand name, optional generic name, product type (Medicines, Supplements, or Medical Supplies), batch number, expiry date, pack size, and buying price. Set the retail markup; the retail price is calculated automatically. Wholesale markup and price are optional. Saving adds the product to the current purchase order without leaving the page.</li>
+            <li>Quantity and unit price</li>
+            <li>Markup percentage and selling price</li>
+            <li>Batch number and expiry date</li>
+        </ul>
+    </li>
+    <li>Save &mdash; the purchase order is immediately marked <strong>completed</strong> and its stock/pricing updates are applied</li>
+</ol>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Automatic Actions on Save</div>
+    <ul style="margin-bottom:0">
+        <li>Stock is increased for each item</li>
+        <li>StockMovements (type=purchase) are created</li>
+        <li>Low-stock alerts may be resolved when the updated stock is above the reorder level</li>
+        <li>Product buying/selling prices and batch/expiry information are updated</li>
+    </ul>
+</div>
+
+<h3>Purchase Requests</h3>
+<p>Navigate to <code>/purchases/Purchase_Request_List/</code> to:</p>
+<ul>
+    <li>Create internal purchase requests</li>
+    <li>Review request status, such as pending, approved, or rejected</li>
+    <li>Approve or reject requests if your role allows it (currently limited to Administrator, Manager, and Auditor)</li>
+</ul>
+
+<h3>Suppliers</h3>
+<p>Navigate to <code>/purchases/suppliers/</code> to manage supplier records:</p>
+<ul>
+    <li>Name, tax ID/TIN, contact person</li>
+    <li>Phone, email, address</li>
+    <li>Payment terms and credit limit</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 13 -->
+<!-- ============================================================ -->
+<h2 id="section-13">13. Finance &amp; Expenses</h2>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+
+<h3>Finance Dashboard</h3>
+<p>Navigate to <code>/finance/dashboard/</code> for a comprehensive financial overview:</p>
+
+<h4>Profit &amp; Loss</h4>
+<ul>
+    <li>Revenue from completed sales, counted at full invoice value on the sale date</li>
+    <li>Completed credit invoices are included at their full invoice value, even when the customer has not finished paying (accrual basis)</li>
+    <li>Cost of Goods Sold is estimated from sold quantities and the products' purchase prices</li>
+    <li>Gross profit is revenue less the calculated cost of goods sold</li>
+    <li>Expenses and a basic net-profit estimate are shown for the selected period</li>
+</ul>
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Reading the figures</div>
+    Product purchase prices can change over time, so cost and profit figures may use the product's current purchase price rather than a historical cost captured at the time of each sale. Treat the dashboard profit figures as operational estimates.
+</div>
+
+<h4>Stock Valuation</h4>
+<ul>
+    <li>Stock value at cost</li>
+    <li>Stock value at selling price</li>
+    <li>Estimated profit in current stock</li>
+</ul>
+
+<h4>Real Profit by Period</h4>
+<p>The Real Profit cards for today, this week, this month, and this year are cash-based and show:</p>
+<ul>
+    <li><strong>Cash Received</strong> &mdash; money actually received from sales and credit repayments in the period.</li>
+    <li><strong>Cost of Goods Sold</strong> &mdash; cost of all goods that left the shop in the period.</li>
+    <li><strong>Expenses</strong> &mdash; expenses recorded in the period.</li>
+    <li><strong>Credit Paid</strong> &mdash; credit repayments received in the period.</li>
+    <li><strong>Gross Profit on Credit Sales</strong> &mdash; gross profit on credit sales still awaiting payment, where applicable.</li>
+    <li><strong>Real Profit</strong> &mdash; the resulting profit figure for the period.</li>
+</ul>
+
+<h4>Credit Tracking</h4>
+<ul>
+    <li><strong>Credit Given (period)</strong> &mdash; full invoice value of credit records created in the selected period.</li>
+    <li><strong>Credit Collected (period)</strong> &mdash; credit repayments actually received in the period.</li>
+    <li><strong>Credit Outstanding</strong> &mdash; remaining balance still owed across all open credits (pending, partially paid, and overdue).</li>
+</ul>
+
+<h4>Charts</h4>
+<ul>
+    <li>Payment methods breakdown</li>
+    <li>Expenses by category</li>
+    <li>Monthly revenue/expenses/profit (6 months)</li>
+    <li>Daily sales (7 days)</li>
+</ul>
+
+<h4>Top Products</h4>
+<p>Top 8 products by revenue with profit calculation.</p>
+
+<h3>Expenses</h3>
+<p>Navigate to <code>/finance/expenses/</code> to:</p>
+<ul>
+    <li>View all expenses with date range, category, and payment method filters</li>
+    <li>Add or manage expenses when those actions are available to your account</li>
+</ul>
+
+<h3>Expense Categories</h3>
+<p>Navigate to <code>/finance/categories/</code> to:</p>
+<ul>
+    <li>Create, edit, and delete expense categories</li>
+    <li>View spending totals per category</li>
+    <li>Mark categories as "frequent" for quick selection</li>
+</ul>
+
+<h3>Expense Payment Methods</h3>
+<p>Cash, Card, Mobile Money, Bank Transfer, Credit, Cheque, Other</p>
+
+<h3>Finance Report (Daily Cash Flow)</h3>
+<p>The finance report at <code>/finance/report/</code> shows a daily cash-flow view. For each day it separates:</p>
+<ul>
+    <li><strong>Revenue</strong> &mdash; fully paid invoices count at their full value on the sale date, while credit sales contribute only the down payment received on that date.</li>
+    <li><strong>Credit Paid</strong> &mdash; credit repayments received on that day, shown in their own column so they are not counted twice.</li>
+    <li><strong>Expenses</strong> &mdash; expenses recorded for that day.</li>
+    <li><strong>Cash Inflow</strong> &mdash; revenue plus credit paid.</li>
+    <li><strong>Net</strong> &mdash; cash inflow minus expenses.</li>
+</ul>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; Two different views of the same sale</div>
+    The <strong>Finance dashboard P&amp;L</strong> uses an accrual view: a completed credit invoice counts in full on the sale date. The <strong>Finance report</strong> uses a cash view: the credit sale counts only when money is received (down payment and later repayments). The main dashboard sales cards also use the cash view. This is intentional and explains why the totals can differ.
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 14 -->
+<!-- ============================================================ -->
+<h2 id="section-14">14. Reports</h2>
+
+<h3>Sales Report</h3>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<ul>
+    <li>Navigate to <code>/inventory/reports/sales/</code></li>
+    <li>Filter by: search, payment status, date range</li>
+    <li>Export to: <strong>PDF</strong> or <strong>Excel</strong></li>
+</ul>
+
+<h3>Low Stock Report</h3>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<ul>
+    <li>Navigate to <code>/inventory/reports/low-stock/</code></li>
+    <li>Shows products at or below reorder level</li>
+    <li>Export to: <strong>PDF</strong> or <strong>Excel</strong></li>
+</ul>
+
+<h3>Stock Report</h3>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<ul>
+    <li>Navigate to <code>/inventory/stock/</code></li>
+    <li>Export current stock levels to <strong>PDF</strong></li>
+</ul>
+
+<h3>Product Audit</h3>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<ul>
+    <li>Navigate to <code>/inventory/audit/</code></li>
+    <li>View product info without stock quantities (for price/info auditing)</li>
+    <li>Print-formatted version available</li>
+</ul>
+
+<h3>Stock Movement Report</h3>
+<p><strong>Access:</strong> Depends on your assigned role and active company.</p>
+<ul>
+    <li>Navigate to <code>/inventory/stock/movements/</code></li>
+    <li>Filter by: type, product, date range</li>
+    <li>Print-formatted version available</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 15 -->
+<!-- ============================================================ -->
+<h2 id="section-15">15. User Management</h2>
+<p><strong>Access:</strong> User administration is restricted to authorized administrators. Other accounts may have limited or no access to the user directory.</p>
+
+<h3>Viewing Users</h3>
+<p>Navigate to <code>/accounts/users/</code> to:</p>
+<ul>
+    <li>Search or filter the user list if these controls are available to your account</li>
+    <li>View the details provided for users in your company</li>
+</ul>
+
+<h3>Creating a User</h3>
+<p>Navigate to <code>/accounts/users/create/</code> <em>(Admin only)</em>:</p>
+<ul>
+    <li>Enter the requested profile and login information</li>
+    <li>Assign the appropriate role and company access</li>
+    <li>Provide the initial password or follow the password setup process shown by the application</li>
+</ul>
+
+<h3>Editing a User</h3>
+<p>Navigate to <code>/accounts/users/&lt;uuid&gt;/edit/</code> <em>(Admin only)</em>:</p>
+<ul>
+    <li>Update the user's profile, role, company access, or active status where the form allows it</li>
+</ul>
+
+<h3>Deleting a User</h3>
+<p>Navigate to <code>/accounts/users/&lt;uuid&gt;/delete/</code> <em>(Admin only)</em>:</p>
+<ul>
+    <li>You <strong>cannot delete yourself</strong></li>
+    <li>This is a POST-only action</li>
+</ul>
+
+<h3>User Profile</h3>
+<p>Navigate to <code>/accounts/profile/</code> <em>(all users)</em>:</p>
+<ul>
+    <li>View and update the profile fields available for your account</li>
+</ul>
+
+<h3>Change Password</h3>
+<p>Navigate to <code>/accounts/change-password/</code> <em>(all users)</em>:</p>
+<ul>
+    <li>Enter your current password</li>
+    <li>Enter new password twice for confirmation</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 16 -->
+<!-- ============================================================ -->
+<h2 id="section-16">16. Activity Logs &amp; Audit Trail</h2>
+<p><strong>Access:</strong> Depends on your assigned role. Administrative log maintenance is restricted to authorized administrators.</p>
+
+<h3>Activity Logs</h3>
+<p>Navigate to <code>/core/activity-logs/</code> or <code>/accounts/activity-log/</code> to see:</p>
+<ul>
+    <li>Review the activity records available to your account</li>
+    <li>Use the page's available filters to narrow the results</li>
+</ul>
+
+<h3>Exporting Logs</h3>
+<p>If the export action is available to your account, use it from the activity-log page to download the displayed records.</p>
+
+<h3>Deleting Logs</h3>
+<table>
+    <thead><tr><th>Action</th><th>URL</th><th>Access</th></tr></thead>
+    <tbody>
+        <tr><td>Delete all logs</td><td><code>/core/activity-logs/delete-all/</code></td><td>Admin only</td></tr>
+        <tr><td>Delete old logs</td><td><code>/core/activity-logs/delete-old/</code></td><td>Admin only</td></tr>
+    </tbody>
+</table>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 17 -->
+<!-- ============================================================ -->
+<h2 id="section-17">17. Notifications</h2>
+<p><strong>Access:</strong> Sign in to view the notifications available to your account.</p>
+
+<h3>Viewing Notifications</h3>
+<p>Navigate to <code>/core/notifications/</code> to see:</p>
+<ul>
+    <li>Notifications addressed or relevant to your account</li>
+    <li>Read/unread status and any details displayed for each notification</li>
+</ul>
+
+<h3>Managing Notifications</h3>
+<ul>
+    <li>Click on a notification to mark it as read</li>
+    <li>Click <strong>Mark All as Read</strong> to clear all unread notifications</li>
+    <li>Unread count badge is shown in the navigation bar</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 18 -->
+<!-- ============================================================ -->
+<h2 id="section-18">18. Chat / Messaging</h2>
+<p><strong>Access:</strong> Sign in; available conversations depend on your account.</p>
+
+<h3>Starting a Chat</h3>
+<ol>
+    <li>Navigate to <code>/chatting/new/</code></li>
+    <li>Enter a topic if the form requests one</li>
+    <li>Write your first message</li>
+    <li>Click <strong>Start Chat</strong></li>
+</ol>
+
+<h3>Viewing Conversations</h3>
+<p>Navigate to <code>/chatting/</code> to:</p>
+<ul>
+    <li>See the conversations available to your account</li>
+</ul>
+
+<h3>Sending Messages</h3>
+<ul>
+    <li>Open a conversation and type your message</li>
+    <li>Use the conversation page to send and view messages; refresh the page if a new message does not appear.</li>
+</ul>
+
+<h3>Unread Messages</h3>
+<ul>
+    <li>Unread count is shown in the navigation</li>
+    <li>Navigate to <code>/chatting/notifications/</code> to see all unread messages</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 19 -->
+<!-- ============================================================ -->
+<h2 id="section-19">19. Settings</h2>
+<p><strong>Access:</strong> Settings are restricted to authorized administrators. Company settings are administrator-only.</p>
+
+<h3>Company Settings</h3>
+<p>Navigate to <code>/core/settings/company/</code>:</p>
+<ul>
+    <li>Company name, legal name, TIN, registration number</li>
+    <li>Contact info (phone, email, website)</li>
+    <li>Address, P.O. Box, location</li>
+    <li>Logo and favicon</li>
+    <li>Update the company details and other configurable options shown on the page</li>
+    <li>Changes apply to the active company</li>
+</ul>
+
+<h3>Payment Methods</h3>
+<p>Manage the payment-method or bank-account details shown in the application where configured:</p>
+<ul>
+    <li>Bank name, account name, account number</li>
+    <li>Sort order for display</li>
+</ul>
+
+<h3>System Settings</h3>
+<p>Navigate to <code>/core/settings/system/</code>:</p>
+<ul>
+    <li>Key-value system configuration</li>
+    <li>Only change system options when you understand their effect; contact your administrator if unsure.</li>
+</ul>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 20 -->
+<!-- ============================================================ -->
+<h2 id="section-20">20. Roles &amp; Access</h2>
+<p>Access is checked by the application on each page and can vary by role, active company, and action. A role label is a general guide, not a guarantee that every listed feature is available.</p>
+
+<ul>
+    <li><strong>Administrator:</strong> Can manage user accounts and access administrative settings. Company settings are restricted to administrators.</li>
+    <li><strong>Manager:</strong> Supports operational workflows such as sales, inventory, purchases, and reports where permitted.</li>
+    <li><strong>Pharmacist:</strong> Supports pharmacy, product, and stock workflows where permitted.</li>
+    <li><strong>Cashier:</strong> Primarily uses the POS; access to sales and other pages may be limited.</li>
+    <li><strong>Auditor:</strong> Uses review and oversight pages. Some application pages may still allow actions, so verify the controls on each page.</li>
+    <li><strong>Sales:</strong> Primarily uses POS and related customer or credit workflows where permitted.</li>
+</ul>
+
+<div class="callout callout-info">
+    <div class="callout-title">&#8505;&#65039; If you cannot access a page</div>
+    Confirm that you are in the correct company, then contact your administrator to review your company membership and role. Do not use a different account to bypass an access restriction.
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- SECTION 21 -->
+<!-- ============================================================ -->
+<h2 id="section-21">21. Troubleshooting</h2>
+
+<h3>Login Issues</h3>
+<table>
+    <thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+    <tbody>
+        <tr><td>Cannot sign in</td><td>Check your username/email and password. If the account is temporarily locked or disabled, contact your administrator.</td></tr>
+        <tr><td>Forgot password</td><td>Use the password-recovery option if it is available; otherwise contact your administrator.</td></tr>
+    </tbody>
+</table>
+
+<h3>POS Issues</h3>
+<table>
+    <thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+    <tbody>
+        <tr><td>Product not showing</td><td>Check that you selected the correct company and that the product is available to your account. Confirm stock and product status with an authorized inventory user.</td></tr>
+        <tr><td>Price or sale cannot be saved</td><td>Check the product price, quantity, payment details, and any validation message. Contact a manager if you are not permitted to change the price.</td></tr>
+        <tr><td>Barcode not scanning</td><td>Verify the barcode is entered in the product record</td></tr>
+    </tbody>
+</table>
+
+<h3>Credit &amp; Payment Issues</h3>
+<table>
+    <thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+    <tbody>
+        <tr><td>A credit sale shows Completed but still has a balance</td><td>This is expected. The sale and stock are final, while the unpaid amount is tracked as a credit. Open Credit Management to see the remaining balance.</td></tr>
+        <tr><td>Customer wants to finish paying a credit</td><td>Open <code>/credits/</code>, click the green payment action for that credit, and submit the pre-filled remaining balance, or click <strong>Pay Full Balance</strong>.</td></tr>
+        <tr><td>Payment amount is rejected</td><td>The amount cannot be zero, negative, or greater than the remaining balance. Enter a smaller amount and handle any change separately.</td></tr>
+        <tr><td>Credit is fully paid but the button is gone</td><td>Once the remaining balance reaches zero the credit status becomes Paid and no further payment is allowed. The record remains in the history.</td></tr>
+        <tr><td>Sales total is lower than the invoice value</td><td>If the invoice was a credit sale, the dashboard counts only money received. The unpaid balance appears as outstanding credit until it is collected.</td></tr>
+        <tr><td>Customer balance did not reduce after a payment</td><td>Confirm the payment was recorded against the correct credit record and refresh the page. Contact an administrator if the balance still looks wrong.</td></tr>
+    </tbody>
+</table>
+
+<h3>Stock Issues</h3>
+<table>
+    <thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+    <tbody>
+        <tr><td>Unexpected stock count</td><td>Review recent purchases, sales, and stock movements. Ask an authorized user to investigate before making an adjustment.</td></tr>
+        <tr><td>Wrong stock count</td><td>Use Stock Adjustments to manually correct the count</td></tr>
+        <tr><td>Alerts not clearing</td><td>Check that the product is above its reorder level and refresh the alerts page. Contact an administrator if the alert remains.</td></tr>
+    </tbody>
+</table>
+
+<h3>General Issues</h3>
+<table>
+    <thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+    <tbody>
+        <tr><td>Permission denied error</td><td>Confirm that you are in the correct company, then contact your administrator to review your access.</td></tr>
+        <tr><td>Session expired</td><td>Sign in again. If the issue repeats, contact your administrator.</td></tr>
+        <tr><td>Page not loading</td><td>Check your internet connection. Try clearing browser cache.</td></tr>
+    </tbody>
+</table>
+
+<hr>
+
+<p style="text-align:center; color:var(--text-light); font-size:0.9rem; margin-top:3rem;">
+    <em>This manual was generated from the SyntexFlow codebase. For technical support, contact your system administrator.</em>
+</p>
+
+</main>
+</div>
+
+<!-- Back to Top Button -->
+<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">&#8593;</button>
+
+<!-- Sidebar Toggle (Mobile) -->
+<button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open')" title="Toggle navigation">&#9776;</button>
+
+<script>
+    // Back to Top button visibility
+    window.addEventListener('scroll', function() {
+        var btn = document.getElementById('backToTop');
+        if (window.scrollY > 400) {
+            btn.classList.add('visible');
+        } else {
+            btn.classList.remove('visible');
+        }
+    });
+
+    // Active sidebar link on scroll
+    (function() {
+        var sections = document.querySelectorAll('h2[id], h1[id]');
+        var links = document.querySelectorAll('.sidebar a[href^="#"]');
+        function onScroll() {
+            var scrollPos = window.scrollY + 120;
+            var current = null;
+            sections.forEach(function(s) {
+                if (s.offsetTop <= scrollPos) current = s.id;
+            });
+            links.forEach(function(l) {
+                l.classList.remove('active');
+                if (l.getAttribute('href') === '#' + current) l.classList.add('active');
+            });
+        }
+        window.addEventListener('scroll', onScroll);
+        onScroll();
+    })();
+</script>
+
+</body>
+</html>

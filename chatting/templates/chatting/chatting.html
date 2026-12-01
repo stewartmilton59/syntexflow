@@ -1,0 +1,110 @@
+{% extends "chatting/base.html" %}
+
+{% block title %}{{ conversation.topic|default:"Support chat" }} — Customer Care{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+  <aside class="conv-list">
+    <h3>Conversations</h3>
+    {% for c in conversations %}
+      <a class="conv-item {% if c.id == conversation.id %}active{% endif %}" href="{% url 'chatting:chat_room' c.id %}">
+        <div class="conv-title">{{ c.topic|default:"General support" }}</div>
+        <div class="conv-meta">{{ c.customer.get_full_name|default:c.customer.username }} · {{ c.updated_at|timesince }} ago</div>
+      </a>
+    {% empty %}
+      <p class="muted">No conversations yet.</p>
+    {% endfor %}
+  </aside>
+
+  <section class="room">
+    <div class="room-head">
+      <strong>{{ conversation.topic|default:"Support chat" }}</strong>
+      <span class="badge status-{{ conversation.status }}">{{ conversation.status }}</span>
+    </div>
+
+    <div id="chat-messages" class="messages">
+      {% for m in messages %}
+        <div class="msg {% if m.sender_id == request.user.id %}me{% else %}them{% endif %}" id="msg-{{ m.id }}">
+          <div class="bubble">
+            {% if m.sender_id != request.user.id %}
+              <div class="msg-author">{{ m.sender.get_full_name|default:m.sender.username }}</div>
+            {% endif %}
+            {{ m.content|linebreaksbr }}
+            <div class="msg-time">{{ m.created_at|date:"H:i" }}</div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted" id="empty-chat">No messages yet. Say hello!</p>
+      {% endfor %}
+    </div>
+
+    <form id="chat-form" class="composer" method="post"
+          action="{% url 'chatting:send_message' conversation.id %}" autocomplete="off">
+      {% csrf_token %}
+      <input type="hidden" id="current-user-id" value="{{ request.user.id }}">
+      <input type="hidden" id="current-user-name" value="{{ request.user.get_full_name|default:request.user.username }}">
+      <input type="text" id="chat-input" name="content" placeholder="Type your message…" required>
+      <button type="submit" class="send-btn" aria-label="Send"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const conversationId = {{ conversation.id }};
+  const userId = Number(document.getElementById("current-user-id").value);
+  const userName = document.getElementById("current-user-name").value;
+  const box = document.getElementById("chat-messages");
+  const input = document.getElementById("chat-input");
+  const form = document.getElementById("chat-form");
+
+  function esc(s) {
+    const d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function appendMessage(payload, scroll) {
+    const empty = document.getElementById("empty-chat");
+    if (empty) empty.remove();
+    const div = document.createElement("div");
+    div.className = "msg " + (Number(payload.sender_id) === userId ? "me" : "them");
+    const author = Number(payload.sender_id) === userId ? "" :
+      '<div class="msg-author">' + esc(payload.sender_name || "") + '</div>';
+    div.innerHTML = '<div class="bubble">' + author + esc(payload.message) +
+      '<div class="msg-time">' + esc(payload.created_at || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + '</div></div>';
+    box.appendChild(div);
+    if (scroll) box.scrollTop = box.scrollHeight;
+  }
+
+  let ws = null;
+  function connect() {
+    const scheme = window.location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(scheme + "://" + window.location.host + "/ws/chat/" + conversationId + "/");
+    ws.onmessage = function (e) {
+      appendMessage(JSON.parse(e.data), true);
+    };
+    ws.onclose = function () { setTimeout(connect, 3000); };
+  }
+
+  form.addEventListener("submit", function (e) {
+    const text = input.value.trim();
+    if (!text) { e.preventDefault(); return; }
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      e.preventDefault();
+      ws.send(JSON.stringify({ message: text }));
+      input.value = "";
+      input.focus();
+    }
+    // WebSocket unavailable: let the form POST natively to send_message
+    // (CSRF hidden input + name="content" are included). The server
+    // redirects back to the room so the message appears after reload.
+  });
+
+  box.scrollTop = box.scrollHeight;
+  connect();
+})();
+</script>
+{% endblock %}

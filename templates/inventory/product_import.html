@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Import Products - Agentflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1"><i class="fas fa-file-upload text-primary me-2"></i>Import Products</h4>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="#">Administration</a></li>
+                    <li class="breadcrumb-item active">Import Products</li>
+                </ol>
+            </nav>
+            <p class="text-muted mb-0 mt-1">
+                Add many products at once by uploading an Excel file
+            </p>
+        </div>
+        <a href="{% url 'inventory:product_import_template' %}" class="btn btn-primary">
+            <i class="fas fa-download me-1"></i> Download Excel Template
+        </a>
+    </div>
+
+    <!-- Steps -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-[var(--card-bg)]">
+            <h5 class="mb-0"><i class="fas fa-list-ol me-2 text-primary"></i>How to Import Products</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <div class="text-primary fw-bold mb-1">Step 1</div>
+                        Download the Excel template using the button above.
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <div class="text-primary fw-bold mb-1">Step 2</div>
+                        Fill in your products. <strong>Do not change or remove the header row</strong>. Keep the first row as the column names.
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <div class="text-primary fw-bold mb-1">Step 3</div>
+                        Each row below the header is <strong>one product</strong>. Leave columns blank if you do not need them.
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <div class="text-primary fw-bold mb-1">Step 4</div>
+                        Save the file as <strong>.xlsx</strong> and upload it on this page below.
+                    </div>
+                </div>
+            </div>
+            <div class="alert alert-info mt-3 mb-0">
+                <i class="fas fa-info-circle me-2"></i>
+                Only <strong>Brand Name</strong> and <strong>Buying Price</strong> are required. <strong>Markup (%)</strong> defaults to 30 and <strong>Wholesale Markup (%)</strong> defaults to 15 — the Retail Price and Wholesale Price are auto-calculated from them (use an explicit value if you want to override the auto-calculation).
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel Layout -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-[var(--card-bg)]">
+            <h5 class="mb-0"><i class="fas fa-table me-2 text-primary"></i>Excel Layout - Column Order</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Section</th>
+                            <th>Column (header)</th>
+                            <th>Required</th>
+                            <th>What to Enter</th>
+                            <th>Example</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for column, is_required, example in template_columns %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                {% if column == 'Brand Name' or column == 'Generic Name' or column == 'Product Type' or column == 'Active Ingredient Name' or column == 'Batch Number' or column == 'Expiry Date' or column == 'Pack Size' %}
+                                    <span class="badge bg-primary">Product Information</span>
+                                {% else %}
+                                    <span class="badge bg-success">Pricing Information</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold">{{ column }}</td>
+                            <td>
+                                {% if is_required %}
+                                    <span class="badge bg-danger">Required</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Optional</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if column == 'Brand Name' %}Product brand name / name of the product.
+                                {% elif column == 'Generic Name' %}Generic name for medicines.
+                                {% elif column == 'Product Type' %}Choose Medicines, Supplements, or Medical Supplies. Defaults to Medicines when blank.
+                                {% elif column == 'Active Ingredient Name' %}Active ingredient(s) of the product (optional).
+                                {% elif column == 'Batch Number' %}Batch / lot number for tracking.
+                                {% elif column == 'Expiry Date' %}Product expiration date in MM/DD/YYYY format.
+                                {% elif column == 'Pack Size' %}e.g. 10 tablets, 30 capsules, 250ml bottle.
+                                {% elif column == 'Buying Price' %}Purchase / cost price in TZS.
+                                {% elif column == 'Markup (%)' %}Retail markup percentage (default 30). Auto-calculates the Retail Price.
+                                {% elif column == 'Retail Price' %}Retail price in TZS. Auto-calculated from Buying Price x Markup if left blank.
+                                {% elif column == 'Wholesale Markup (%)' %}Wholesale markup percentage (default 15). Auto-calculates the Wholesale Price.
+                                {% elif column == 'Wholesale Price' %}Bulk / wholesale customer price in TZS. Auto-calculated if left blank (optional).
+                                {% else %}-{% endif %}
+                            </td>
+                            <td><code>{{ example }}</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Form -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-[var(--card-bg)]">
+            <h5 class="mb-0"><i class="fas fa-cloud-upload-alt me-2 text-primary"></i>Upload Excel File</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <input type="file"
+                               class="form-control"
+                               name="excel_file"
+                               accept=".xlsx,.xlsm"
+                               required>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-upload me-1"></i> Import Products
+                        </button>
+                    </div>
+                </div>
+                <small class="text-muted">Only .xlsx files are supported. The maximum number of products depends on your file size.</small>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if results %}
+    <div class="card shadow-sm">
+        <div class="card-header bg-[var(--card-bg)]">
+            <h5 class="mb-0"><i class="fas fa-clipboard-check me-2 text-primary"></i>Import Results</h5>
+        </div>
+        <div class="card-body">
+            <div class="alert {% if results.created > 0 %}alert-success{% else %}alert-warning{% endif %}">
+                <i class="fas fa-{% if results.created > 0 %}check-circle{% else %}exclamation-circle{% endif %} me-2"></i>
+                <strong>{{ results.created }}</strong> product(s) imported successfully.
+            </div>
+
+            {% if results.skipped > 0 %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>{{ results.skipped }}</strong> brand name(s) with the same brand name and pack size were repeated and skipped because they already exist.
+                {% if results.duplicate_names %}
+                <div class="mt-2 small text-muted">
+                    Skipped: <span class="text-dark fw-semibold">{{ results.duplicate_names|join:", " }}</span>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if results.errors %}
+            <h6 class="text-danger mb-3"><i class="fas fa-exclamation-triangle me-1"></i>Errors ({{ results.errors|length }})</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 120px;">Row / File</th>
+                            <th>Error</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row_num, error in results.errors %}
+                        <tr>
+                            <td>{% if row_num == 'FILE' %}File{% else %}Row {{ row_num }}{% endif %}</td>
+                            <td>{{ error }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

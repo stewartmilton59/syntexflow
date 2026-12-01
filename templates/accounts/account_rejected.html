@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Account Rejected - SyntexFlow{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-md w-full space-y-8">
+    <div class="text-center">
+      {% if rejected %}
+      <div class="mx-auto h-20 w-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-6">
+        <i class="fas fa-check-circle text-3xl text-green-600 dark:text-green-400"></i>
+      </div>
+      <h2 class="text-3xl font-bold text-gray-900 dark:text-[var(--text-main)] mb-2">Account Rejected</h2>
+      <p class="text-gray-600 dark:text-gray-400 mb-6">
+        The user account has been rejected and removed from the system.
+      </p>
+      {% else %}
+      <div class="mx-auto h-20 w-20 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-6">
+        <i class="fas fa-exclamation-triangle text-3xl text-red-600 dark:text-red-400"></i>
+      </div>
+      <h2 class="text-3xl font-bold text-gray-900 dark:text-[var(--text-main)] mb-2">Error</h2>
+      <p class="text-gray-600 dark:text-gray-400 mb-6">
+        {{ error|default:"An error occurred processing this request." }}
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="bg-[var(--card-bg)] dark:bg-gray-800 shadow rounded-lg p-6">
+      <div class="text-center">
+        <a href="{% url 'accounts:login' %}" class="inline-block w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-[var(--text-main)] bg-indigo-600 hover:bg-indigo-700 transition-colors">
+          Back to Login
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

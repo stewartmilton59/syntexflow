@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Suppliers & purchasing | SyntexFlow{% endblock %}
+
+{% block content %}
+<style>
+    .supplier-page { --sp-ink: #0e2f54; --sp-gold: #cdab52; --sp-mute: #756d62; }
+    .supplier-page .sp-hero { position: relative; overflow: hidden; padding: clamp(1.4rem, 3vw, 2.4rem); border-radius: 1.15rem; color: #fff7e2; background: linear-gradient(115deg, #0e2f54 0%, #173c59 72%, #28563f 100%); }
+    .supplier-page .sp-hero:after { content: ""; position: absolute; width: 18rem; height: 18rem; right: -4rem; top: -9rem; border: 1px solid rgba(205,171,82,.48); border-radius: 50%; box-shadow: 0 0 0 2rem rgba(205,171,82,.06), 0 0 0 4rem rgba(205,171,82,.04); pointer-events: none; }
+    .supplier-page .sp-eyebrow { color: #e7cc7e; font-size: .73rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .supplier-page .sp-hero h1 { margin: .45rem 0 .4rem; font: 1.8rem/1.2 var(--font-display, Georgia, serif); }
+    .supplier-page .sp-hero p { margin: 0; color: rgba(255,247,226,.76); max-width: 38rem; }
+    .supplier-page .sp-card { background: var(--card-bg, #fff7e2); border: 1px solid var(--border-color, #e3d5ae); border-radius: .95rem; box-shadow: var(--shadow-sm, 0 2px 8px #0000000a); }
+    .supplier-page .sp-stat { padding: 1.15rem 1.3rem; height: 100%; }
+    .supplier-page .sp-stat-label { color: var(--text-muted, #756d62); font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .supplier-page .sp-stat-value { margin-top: .35rem; color: var(--text-main, #16273d); font-size: clamp(1.15rem, 2vw, 1.55rem); font-weight: 700; line-height: 1.2; }
+    .supplier-page .sp-section-title { color: var(--text-main, #16273d); font: 1.35rem/1.25 var(--font-display, Georgia, serif); }
+    .supplier-page .sp-filter { padding: 1.2rem; }
+    .supplier-page .sp-filter .form-label { color: var(--text-secondary, #5a4740); font-size: .76rem; font-weight: 700; }
+    .supplier-page .sp-filter .form-control, .supplier-page .sp-filter .form-select { min-height: 43px; border-color: var(--border-color, #e3d5ae); background-color: var(--elevated, #fffbef); color: var(--text-main, #16273d); }
+    .supplier-page .sp-filter .form-control:focus, .supplier-page .sp-filter .form-select:focus { border-color: var(--sp-gold); box-shadow: 0 0 0 .2rem rgba(205,171,82,.16); }
+    .supplier-page .sp-table thead th { color: var(--text-muted, #756d62); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; border-bottom-color: var(--border-color, #e3d5ae); }
+    .supplier-page .sp-table td { color: var(--text-main, #16273d); vertical-align: middle; border-color: var(--border-light, #efe3c4); }
+    .supplier-page .sp-order { color: var(--sp-ink); font-weight: 700; text-decoration: none; }
+    .supplier-page .sp-order:hover { color: #1a6c35; text-decoration: underline; }
+    .supplier-page .sp-amount { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .supplier-page .sp-item-list { color: var(--text-muted, #756d62); font-size: .82rem; }
+    .supplier-page .sp-mobile-order { display: none; }
+    .supplier-page .sp-mobile-order + .sp-mobile-order { margin-top: .7rem; }
+    .supplier-page .sp-empty { padding: 2rem 1rem; color: var(--text-muted, #756d62); text-align: center; }
+    @media (max-width: 767.98px) {
+        .supplier-page .sp-hero { border-radius: .85rem; }
+        .supplier-page .sp-hero .btn { position: relative; z-index: 1; }
+        .supplier-page .sp-order-table { display: none; }
+        .supplier-page .sp-mobile-order { display: block; padding: 1rem; border: 1px solid var(--border-color, #e3d5ae); border-radius: .8rem; background: var(--elevated, #fffbef); }
+        .supplier-page .sp-mobile-order-top { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; }
+    }
+</style>
+
+<div class="container-fluid supplier-page py-2 py-lg-3">
+    <header class="sp-hero mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <div class="sp-eyebrow">Purchasing / supplier ledger</div>
+            <h1>Suppliers &amp; spend</h1>
+            <p>Review completed purchases by order, track supplier relationships, and export the same view you have filtered.</p>
+        </div>
+        <a href="{% url 'purchases:supplier_create' %}" class="btn btn-warning fw-semibold flex-shrink-0">
+            <i class="fas fa-plus me-2" aria-hidden="true"></i>Add supplier
+        </a>
+    </header>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="sp-card sp-stat"><div class="sp-stat-label">Orders in view</div><div class="sp-stat-value">{{ summary.order_count|default:0|intcomma }}</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sp-card sp-stat"><div class="sp-stat-label">Completed spend</div><div class="sp-stat-value">TZS {{ summary.total_spend|default:0|floatformat:2|intcomma }}</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sp-card sp-stat"><div class="sp-stat-label">Supplier partners</div><div class="sp-stat-value">{{ suppliers.paginator.count|default:0|intcomma }}</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sp-card sp-stat"><div class="sp-stat-label">Spend basis</div><div class="sp-stat-value fs-6 mt-2">Full order total</div></div></div>
+    </div>
+
+    <section class="sp-card sp-filter mb-4" aria-labelledby="sp-filter-title">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div><h2 class="sp-section-title mb-1" id="sp-filter-title">Filter order spend</h2><div class="small text-muted">Item selection finds matching orders; spend remains the complete order total.</div></div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'purchases:supplier_spend_export' 'pdf' %}?{{ query_string }}{% if query_string %}&{% endif %}format=pdf"><i class="fas fa-file-pdf me-1" aria-hidden="true"></i>PDF</a>
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'purchases:supplier_spend_export' 'excel' %}?{{ query_string }}{% if query_string %}&{% endif %}format=excel"><i class="fas fa-file-excel me-1" aria-hidden="true"></i>Excel</a>
+            </div>
+        </div>
+        {% if filter_errors %}<div class="alert alert-warning py-2" role="alert">{% for error in filter_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-6 col-lg-2"><label class="form-label" for="sp-from">From date</label><input class="form-control" type="date" id="sp-from" name="from_date" value="{{ filter_values.from_date }}"></div>
+            <div class="col-6 col-lg-2"><label class="form-label" for="sp-to">To date</label><input class="form-control" type="date" id="sp-to" name="to_date" value="{{ filter_values.to_date }}"></div>
+            <div class="col-12 col-sm-6 col-lg-2"><label class="form-label" for="sp-supplier">Supplier</label><select class="form-select" id="sp-supplier" name="supplier"><option value="">All suppliers</option>{% for option in supplier_choices %}<option value="{{ option.pk }}" {% if filter_values.supplier == option.pk|stringformat:"s" %}selected{% endif %}>{{ option.name }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-sm-6 col-lg-2"><label class="form-label" for="sp-product">Item</label><select class="form-select" id="sp-product" name="product"><option value="">All items</option>{% for product in products %}<option value="{{ product.pk }}" {% if filter_values.product == product.pk|stringformat:"s" %}selected{% endif %}>{{ product.name }}</option>{% endfor %}</select></div>
+            <div class="col-6 col-lg-2"><label class="form-label" for="sp-min">Minimum order spend</label><input class="form-control" type="number" min="0" step="0.01" id="sp-min" name="min_spend" value="{{ filter_values.min_spend }}" placeholder="0.00"></div>
+            <div class="col-6 col-lg-2"><label class="form-label" for="sp-max">Maximum order spend</label><input class="form-control" type="number" min="0" step="0.01" id="sp-max" name="max_spend" value="{{ filter_values.max_spend }}" placeholder="Any"></div>
+            <div class="col-12 d-flex flex-wrap gap-2 justify-content-end">
+                <a href="{% url 'purchases:supplier_list' %}" class="btn btn-light border">Reset filters</a>
+                <button type="submit" class="btn btn-primary px-4"><i class="fas fa-filter me-2" aria-hidden="true"></i>Apply filters</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="mb-5" aria-labelledby="sp-orders-title">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
+            <div><div class="sp-eyebrow text-success">Order-by-order view</div><h2 class="sp-section-title mb-0" id="sp-orders-title">Completed purchases</h2></div>
+            <div class="small text-muted">{{ orders.paginator.count|default:0|intcomma }} orders · amounts shown once per order</div>
+        </div>
+        <div class="sp-card p-3 p-lg-4">
+            <div class="sp-order-table table-responsive">
+                <table class="table sp-table mb-0">
+                    <thead><tr><th>Order</th><th>Date</th><th>Supplier</th><th>Items on order</th><th class="text-end">Order total</th></tr></thead>
+                    <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td><a class="sp-order" href="{% url 'purchases:purchase_order_detail' order.pk %}">{{ order.po_number }}</a></td>
+                            <td class="text-nowrap">{{ order.order_date|date:"d M Y" }}</td>
+                            <td>{{ order.report_supplier.name|default:order.supplier_name|default:"—" }}</td>
+                            <td><div class="sp-item-list">{% for line in order.items.all %}{% if not forloop.first %}, {% endif %}{{ line.product.name }}{% endfor %}</div></td>
+                            <td class="text-end sp-amount">TZS {{ order.total_amount|floatformat:2|intcomma }}</td>
+                        </tr>
+                    {% empty %}<tr><td colspan="5" class="sp-empty">No completed orders match these filters.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% for order in orders %}
+            <article class="sp-mobile-order">
+                <div class="sp-mobile-order-top">
+                    <div><a class="sp-order" href="{% url 'purchases:purchase_order_detail' order.pk %}">{{ order.po_number }}</a><div class="small text-muted mt-1">{{ order.order_date|date:"d M Y" }} · {{ order.report_supplier.name|default:order.supplier_name|default:"—" }}</div></div>
+                    <div class="sp-amount text-end">TZS {{ order.total_amount|floatformat:2|intcomma }}</div>
+                </div>
+                <div class="sp-item-list mt-3">{% for line in order.items.all %}{% if not forloop.first %}, {% endif %}{{ line.product.name }}{% empty %}No items recorded{% endfor %}</div>
+            </article>
+            {% endfor %}
+            {% if orders.has_other_pages %}
+            <nav class="border-top mt-3 pt-3" aria-label="Order pages">
+                <ul class="pagination pagination-sm justify-content-center flex-wrap mb-0">
+                    <li class="page-item {% if not orders.has_previous %}disabled{% endif %}">
+                        {% if orders.has_previous %}<a class="page-link" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ orders.previous_page_number }}" aria-label="Previous page">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}
+                    </li>
+                    {% for page in order_page_numbers %}
+                    <li class="page-item {% if page.is_current %}active{% endif %} {% if page.is_ellipsis %}disabled{% endif %}">
+                        {% if page.is_ellipsis %}<span class="page-link" aria-hidden="true">…</span>{% elif page.is_current %}<span class="page-link" aria-current="page">{{ page.number }}</span>{% else %}<a class="page-link" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ page.number }}" aria-label="Page {{ page.number }}">{{ page.number }}</a>{% endif %}
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {% if not orders.has_next %}disabled{% endif %}">
+                        {% if orders.has_next %}<a class="page-link" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ orders.next_page_number }}" aria-label="Next page">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}
+                    </li>
+                </ul>
+                <div class="small text-muted text-center mt-2">Page {{ orders.number }} of {{ orders.paginator.num_pages }}</div>
+            </nav>
+            {% endif %}
+        </div>
+    </section>
+
+    <section aria-labelledby="suppliers-title">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
+            <div><div class="sp-eyebrow text-success">Directory</div><h2 class="sp-section-title mb-0" id="suppliers-title">Supplier partners</h2></div>
+            <form method="get" class="d-flex gap-2">
+                {% for key,value in request.GET.items %}{% if key != 'search' and key != 'supplier_page' and key != 'page' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+                <input type="search" class="form-control" name="search" value="{{ request.GET.search }}" placeholder="Search suppliers" aria-label="Search suppliers">
+                <button class="btn btn-outline-primary" type="submit">Search</button>
+            </form>
+        </div>
+        <div class="sp-card p-2 p-md-3">
+            <div class="table-responsive">
+                <table class="table sp-table mb-0">
+                    <thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Completed orders</th><th class="text-end">Lifetime spend</th><th></th></tr></thead>
+                    <tbody>
+                    {% for supplier in suppliers %}
+                        <tr>
+                            <td class="fw-semibold">{{ supplier.name }}</td>
+                            <td>{{ supplier.contact_person|default:"—" }}</td>
+                            <td class="text-nowrap">{{ supplier.phone }}</td>
+                            <td>{{ supplier.completed_order_count|intcomma }}</td>
+                            <td class="text-end sp-amount">TZS {{ supplier.completed_spend|default:0|floatformat:2|intcomma }}</td>
+                            <td class="text-end"><a href="{% url 'purchases:supplier_detail' supplier.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                        </tr>
+                    {% empty %}<tr><td colspan="6" class="sp-empty">No suppliers found.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if suppliers.has_other_pages %}
+            <nav class="d-flex justify-content-between align-items-center border-top mt-2 pt-3" aria-label="Supplier pages">
+                {% if suppliers.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{{ query_string }}{% if query_string %}&{% endif %}supplier_page={{ suppliers.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+                <span class="small text-muted">Page {{ suppliers.number }} of {{ suppliers.paginator.num_pages }}</span>
+                {% if suppliers.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ query_string }}{% if query_string %}&{% endif %}supplier_page={{ suppliers.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+            </nav>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

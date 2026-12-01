@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load humanize %}
+
+{% block title %}Record Payment - {{ credit.credit_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Record Payment for {{ credit.credit_number }}</h3>
+                    <div class="card-tools">
+                        <a href="{% url 'sales:credit_detail' credit.id %}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Back to Credit
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Credit Information:</strong><br>
+                        Customer: {{ credit.get_customer_display }}<br>
+                        Total Credit: TZS {{ credit.credit_amount|floatformat:0|intcomma }}<br>
+                        Amount Paid: TZS {{ credit.amount_paid|floatformat:0|intcomma }}<br>
+                        <strong>Remaining Balance: TZS {{ credit.remaining_balance|floatformat:0|intcomma }}</strong>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="alert alert-secondary mb-0 text-center">
+                                <small>Total Credit</small><br>
+                                <strong>TZS {{ credit.credit_amount|floatformat:0|intcomma }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-danger mb-0 text-center">
+                                <small>Remaining Balance</small><br>
+                                <strong>TZS {{ credit.remaining_balance|floatformat:0|intcomma }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+
+                        <div class="form-group mt-3 d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Record Payment
+                            </button>
+                            <button type="button" class="btn btn-success" id="payFullBalanceBtn"
+                                    data-amount="{{ credit.remaining_balance }}">
+                                <i class="fas fa-check-circle"></i>
+                                Pay Full Balance (TZS {{ credit.remaining_balance|floatformat:0|intcomma }})
+                            </button>
+                            <a href="{% url 'sales:credit_detail' credit.id %}" class="btn btn-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            The amount is pre-filled with the remaining balance. Change it to record a part payment.
+                        </small>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-history"></i> Payment History</h3>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover table-bordered mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date</th>
+                                    <th>Payment No.</th>
+                                    <th>Reference</th>
+                                    <th>Method</th>
+                                    <th>Amount (TZS)</th>
+                                    <th>Recorded By</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in related_payments %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ payment.created_at|date:"d M Y H:i" }}</td>
+                                    <td>{{ payment.payment_number }}</td>
+                                    <td>{{ payment.reference_number|default:'-' }}</td>
+                                    <td>{{ payment.get_payment_method_display }}</td>
+                                    <td class="text-end">{{ payment.amount|floatformat:0|intcomma }}</td>
+                                    <td>{{ payment.created_by.get_full_name|default:payment.created_by|default:'-' }}</td>
+                                    <td>{{ payment.notes|default:'-' }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">No payments recorded yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <td colspan="5" class="text-end">Total Paid:</td>
+                                    <td class="text-end">TZS {{ credit.amount_paid|floatformat:0|intcomma }}</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var btn = document.getElementById('payFullBalanceBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            var input = document.getElementById('id_amount');
+            if (input) {
+                input.value = btn.dataset.amount;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+    });
+</script>
+{% endblock %}

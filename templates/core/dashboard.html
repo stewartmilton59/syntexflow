@@ -1,0 +1,683 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Dashboard - syntexflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- ========== WELCOME SECTION ========== -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="welcome-card">
+                <div>
+                    <h2 class="mb-2">Welcome back, {{ user.get_full_name|default:user.username }}!</h2>
+                    <p class="text-muted mb-0">Here's what's happening in your pharmacy today.</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-primary">{{ current_time|date:"l, d/m/Y H:i" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== QUICK ACTIONS ========== -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body d-flex flex-wrap gap-2 justify-content-center justify-content-md-start">
+                    <a href="{% url 'sales:credit_list' %}" class="btn btn-success">
+                        <i class="fas fa-cart-plus me-1"></i> Sale
+                    </a>
+                    <a href="{% url 'inventory:product_create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-1"></i> Add Product
+                    </a>
+                    <a href="{% url 'purchases:purchase_order_create' %}" class="btn btn-info text-white">
+                        <i class="fas fa-truck me-1"></i> New Purchase
+                    </a>
+                    <a href="{% url 'inventory:stock_alerts' %}" class="btn btn-warning text-dark">
+                        <i class="fas fa-exclamation-triangle me-1"></i> View Alerts
+                    </a>
+                    <a href="{% url 'inventory:export_sales_pdf' %}?search={{ search }}&payment_status={{ payment_status }}&date_from={{ date_from }}&date_to={{ date_to }}"
+               class="btn btn-outline-danger me-2"
+               target="_blank">
+                <i class="fas fa-file-pdf me-1"></i> Generate PDF sales report
+            </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SALES PERFORMANCE KPIs ========== -->
+    <div class="row mb-2">
+        <div class="col-12">
+            <h5 class="section-title"><i class="fas fa-chart-simple me-2"></i>Sales Performance</h5>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card daily-sales">
+                <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
+                <div class="stat-info">
+                    <h6>Today's Sales</h6>
+                    <h3>TZS {{ today_sales.total|floatformat:0|intcomma }}</h3>
+                    <small>{{ today_sales.count }} transactions</small>
+                    {% if today_sales.vs_yesterday %}
+                        <small class="{% if today_sales.vs_yesterday > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ today_sales.vs_yesterday|floatformat:1 }}% vs yesterday
+                        </small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card weekly-sales">
+                <div class="stat-icon"><i class="fas fa-calendar-week"></i></div>
+                <div class="stat-info">
+                    <h6>This Week</h6>
+                    <h3>TZS {{ weekly_sales.total|floatformat:0|intcomma }}</h3>
+                    <small>{{ weekly_sales.count }} transactions</small>
+                    <small class="text-muted">Last 7 days</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card monthly-sales">
+                <div class="stat-icon"><i class="fas fa-calendar-alt"></i></div>
+                <div class="stat-info">
+                    <h6>This Month</h6>
+                    <h3>TZS {{ monthly_sales.total|floatformat:0|intcomma }}</h3>
+                    <small>{{ monthly_sales.count }} transactions</small>
+                    <small class="text-muted">Last 30 days</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card yearly-sales">
+                <div class="stat-icon"><i class="fas fa-calendar-year"></i></div>
+                <div class="stat-info">
+                    <h6>This Year</h6>
+                    <h3>TZS {{ yearly_sales.total|floatformat:0|intcomma }}</h3>
+                    <small>{{ yearly_sales.count }} transactions</small>
+                    <small class="text-muted">Year to date</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== INVENTORY STATUS KPIs ========== -->
+    <div class="row mb-2">
+        <div class="col-12">
+            <h5 class="section-title"><i class="fas fa-boxes me-2"></i>Inventory Status</h5>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stat-card inventory-value">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-info">
+                    <h6>Total Stock Value</h6>
+                    <h3>TZS {{ total_stock_value|floatformat:0|intcomma }}</h3>
+                    <small>{{ total_stock_quantity|intcomma }} items in stock</small>
+                    <small class="text-muted">Total purchase value</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card selling-value">
+                <div class="stat-icon"><i class="fas fa-tags"></i></div>
+                <div class="stat-info">
+                    <h6>Total Selling Value</h6>
+                    <h3>TZS {{ total_selling_value|floatformat:0|intcomma }}</h3>
+                    <small>Potential revenue</small>
+                    <small class="text-success">+TZS {{ expected_profit|floatformat:0|intcomma }} profit</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card profit">
+                <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                <div class="stat-info">
+                    <h6>Expected Profit</h6>
+                    <h3>TZS {{ expected_profit|floatformat:0|intcomma }}</h3>
+                    <small>{{ profit_percentage|floatformat:1 }}% margin</small>
+                    <small class="text-muted">Based on current stock</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== CHARTS ROW 1: Sales Trend + Monthly Sales ========== -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <i class="fas fa-chart-line me-2"></i>Sales Trend (Last 7 Days)
+                </div>
+                <div class="card-body">
+                    <canvas id="salesChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <i class="fas fa-chart-bar me-2"></i>Monthly Sales Overview
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== CHARTS ROW 2: Payment Methods + Credits ========== -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <i class="fas fa-chart-pie me-2"></i>Payment Methods Distribution
+                </div>
+                <div class="card-body">
+                    <canvas id="paymentChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <div>
+                        <i class="fas fa-hand-holding-usd me-2"></i>Credits: Issued vs Collected
+                        <small class="text-muted d-block">Outstanding: TZS {{ total_credit_outstanding|floatformat:0|intcomma }}</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="creditChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== TOP PRODUCTS & RECENT ACTIVITY ========== -->
+    <div class="row">
+        <!-- Left: Top Selling Products -->
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-transparent">
+                    <i class="fas fa-chart-line me-2"></i>Top Selling Products
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Quantity Sold</th>
+                                    <th>Revenue</th>
+                                    <th>Stock Left</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in top_products %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ product.name }}</strong><br>
+                                        <small class="text-muted">{{ product.generic_name|truncatechars:30 }}</small>
+                                    </td>
+                                    <td>{{ product.total_quantity|floatformat:0|intcomma }} units</td>
+                                    <td>TZS {{ product.total_revenue|floatformat:0|intcomma }}</td>
+                                    <td>
+                                        {% if product.current_stock <= product.reorder_level %}
+                                            <span class="badge bg-warning">{{ product.current_stock|intcomma }}</span>
+                                        {% else %}
+                                            {{ product.current_stock|intcomma }}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center">No sales data available</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Recent Credits + Recent Transactions (stacked) -->
+        <div class="col-md-5">
+            <div class="row">
+                <div class="col-12">
+                    <div class="card mb-3 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <i class="fas fa-file-invoice-dollar me-2"></i>Recent Credits
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="list-group list-group-flush">
+                                {% for credit in recent_credits %}
+                                <a href="{% url 'sales:credit_detail' credit.id %}" class="list-group-item list-group-item-action">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{{ credit.credit_number }}</strong><br>
+                                            <small class="text-muted">{{ credit.created_at|date:"d/m/Y H:i" }} • {{ credit.get_customer_display }}</small>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="fw-bold">TZS {{ credit.remaining_balance|floatformat:0|intcomma }}</span><br>
+                                            <small class="badge bg-warning text-dark">{{ credit.get_status_display }}</small>
+                                        </div>
+                                    </div>
+                                </a>
+                                {% empty %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted">No pending credits</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted">Total outstanding:</small>
+                                <div class="fw-bold">TZS {{ total_credit_outstanding|floatformat:0|intcomma }}</div>
+                            </div>
+                            <a href="{% url 'sales:credit_list' %}" class="btn btn-sm btn-outline-primary">
+                                View Credits
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <i class="fas fa-receipt me-2"></i>Recent Transactions
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="list-group list-group-flush">
+                                {% for sale in recent_sales %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{{ sale.invoice_number }}</strong><br>
+                                            <small class="text-muted">{{ sale.created_at|date:"d/m/Y H:i" }}</small>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="fw-bold">TZS {{ sale.total_amount|floatformat:0|intcomma }}</span><br>
+                                            <small>{{ sale.customer.get_full_name|default:"Walk-in" }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted">No recent sales</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{% url 'sales:sale_list' %}" class="btn btn-sm btn-outline-primary w-100">
+                                View All Sales <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== CRITICAL LOW STOCK ITEMS (Conditional) ========== -->
+    {% if low_stock_items %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-warning shadow-sm">
+                <div class="card-header bg-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Critical Low Stock Items
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Current Stock</th>
+                                    <th>Reorder Level</th>
+                                    <th>Unit Price</th>
+                                    <th>Stock Value</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in low_stock_items %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ product.name }}</strong><br>
+                                        <small>{{ product.generic_name }}</small>
+                                    </td>
+                                    <td><span class="badge bg-danger">{{ product.current_stock|intcomma }}</span></td>
+                                    <td>{{ product.reorder_level|intcomma }}</td>
+                                    <td>TZS {{ product.selling_price|floatformat:0|intcomma }}</td>
+                                    <td>TZS {{ product.current_stock|floatformat:0|intcomma }}</td>
+                                    <td>
+                                        <a href="{% url 'inventory:product_update' product.id %}" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-edit"></i> Restock
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- ========== STYLES ========== -->
+<style>
+    /* ---- General ---- */
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 20px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        height: 100%;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+    }
+    .stat-card .stat-icon i {
+        font-size: 3rem;
+        opacity: 0.8;
+    }
+    .stat-card .stat-info h6 {
+        margin-bottom: 5px;
+        opacity: 0.9;
+    }
+    .stat-card .stat-info h3 {
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+    .stat-card .stat-info small {
+        display: block;
+        opacity: 0.8;
+    }
+
+    /* ---- KPI Colours ---- */
+    .daily-sales   { background: linear-gradient(135deg, #10b981, #059669); }
+    .weekly-sales  { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .monthly-sales { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .yearly-sales  { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .inventory-value { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .selling-value { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+    .profit        { background: linear-gradient(135deg, #84cc16, #65a30d); }
+
+    /* ---- Welcome ---- */
+    .welcome-card {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        border-radius: 15px;
+        padding: 25px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .welcome-card .badge {
+        font-size: 0.9rem;
+        padding: 8px 15px;
+    }
+
+    /* ---- Cards ---- */
+    .card {
+        border-radius: 12px;
+        border: none;
+        transition: box-shadow 0.2s ease;
+    }
+    .card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+    }
+    .card-header {
+        background: transparent;
+        border-bottom: 2px solid #e2e8f0;
+        font-weight: 600;
+        padding: 1rem 1.25rem;
+    }
+
+    /* ---- Section Titles ---- */
+    .section-title {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.5rem;
+        padding-left: 0.25rem;
+    }
+    .section-title i {
+        color: #3b82f6;
+    }
+
+    /* ---- Tables ---- */
+    .table th {
+        font-weight: 600;
+        color: #475569;
+    }
+    .table td {
+        vertical-align: middle;
+    }
+
+    /* ---- Alerts ---- */
+    .alert {
+        border-radius: 10px;
+    }
+
+    /* ---- Utility ---- */
+    .text-success { color: #10b981 !important; }
+    .text-danger  { color: #ef4444 !important; }
+
+    /* ---- Responsive tweaks ---- */
+    @media (max-width: 768px) {
+        .welcome-card {
+            flex-direction: column;
+            text-align: center;
+        }
+        .welcome-card .text-end {
+            margin-top: 0.75rem;
+        }
+        .stat-card {
+            padding: 15px;
+        }
+        .stat-card .stat-icon i {
+            font-size: 2.5rem;
+        }
+    }
+</style>
+
+<!-- ========== JAVASCRIPT (Chart.js) ========== -->
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // ---- Sales Trend (Last 7 days) ----
+    const salesCtx = document.getElementById('salesChart').getContext('2d');
+    const salesData = {{ sales_data|safe }};
+    new Chart(salesCtx, {
+        type: 'line',
+        data: {
+            labels: salesData.map(item => item.date),
+            datasets: [{
+                label: 'Sales Amount (TZS)',
+                data: salesData.map(item => item.amount),
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#10b981',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'TZS ' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'TZS ' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ---- Monthly Sales (Bar) ----
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyData = {{ monthly_chart_data|safe }};
+    new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: monthlyData.map(item => item.month),
+            datasets: [{
+                label: 'Sales Amount (TZS)',
+                data: monthlyData.map(item => item.total),
+                backgroundColor: '#3b82f6',
+                borderRadius: 8,
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'TZS ' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'TZS ' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ---- Payment Methods (Pie) ----
+    const paymentCtx = document.getElementById('paymentChart').getContext('2d');
+    const paymentData = {{ payment_chart_data|safe }};
+    new Chart(paymentCtx, {
+        type: 'pie',
+        data: {
+            labels: paymentData.map(item => item.method),
+            datasets: [{
+                data: paymentData.map(item => item.total),
+                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.parsed || 0;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `${label}: TZS ${value.toLocaleString()} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ---- Credits: Issued vs Collected (Last 7 days) ----
+    const creditCtx = document.getElementById('creditChart').getContext('2d');
+    const creditData = {{ credit_chart_data|safe }};
+    new Chart(creditCtx, {
+        type: 'bar',
+        data: {
+            labels: creditData.map(item => item.date),
+            datasets: [
+                {
+                    label: 'Credit Issued',
+                    data: creditData.map(item => item.issued),
+                    backgroundColor: '#CDAB52',
+                    borderRadius: 6,
+                    borderWidth: 0
+                },
+                {
+                    label: 'Credit Collected',
+                    data: creditData.map(item => item.collected),
+                    backgroundColor: '#1A6C35',
+                    borderRadius: 6,
+                    borderWidth: 0
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': TZS ' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'TZS ' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ---- Auto-refresh every 60 seconds ----
+    setTimeout(function() {
+        location.reload();
+    }, 60000);
+</script>
+{% endblock %}
+{% endblock %}

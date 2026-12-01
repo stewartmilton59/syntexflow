@@ -1,0 +1,1117 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+    --po-ink: #152C2F;
+    --po-teal: #0E5A55;
+    --po-teal-deep: #0A4541;
+    --po-mint: #E6EFEA;
+    --po-mint-line: #D5E2DB;
+    --po-paper: #F1F5F2;
+    --po-amber: #E0A334;
+    --po-oxide: #B14A32;
+    --po-muted: #64766F;
+    --po-sheet: #FFFFFF;
+}
+
+.po-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--po-ink);
+}
+
+.po-page *,
+.po-page *::before,
+.po-page *::after { box-sizing: border-box; }
+
+.po-sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.po-hidden { display: none; }
+
+.po-page input::placeholder,
+.po-page textarea::placeholder { color: #64766F; opacity: 1; }
+
+/* ---------- Document shell ---------- */
+.po-document {
+    background: var(--po-sheet);
+    border: 1px solid #CBD9D2;
+    border-radius: 3px;
+    box-shadow: 0 2px 0 rgba(21, 44, 47, .05), 0 22px 42px -28px rgba(21, 44, 47, .45);
+}
+
+.po-masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 28px;
+    color: #fff;
+    background-color: var(--po-ink);
+    background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 1px, transparent 1px 28px);
+    border-bottom: 3px solid var(--po-amber);
+    border-radius: 3px 3px 0 0;
+}
+
+.po-masthead__left { display: flex; align-items: center; gap: 17px; min-width: 0; }
+
+.po-capsule {
+    position: relative;
+    flex: none;
+    width: 38px; height: 18px;
+    border: 2px solid var(--po-amber);
+    border-radius: 999px;
+}
+.po-capsule::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 2px; bottom: 2px;
+    width: 2px;
+    background: var(--po-amber);
+    transform: translateX(-50%);
+}
+
+.po-masthead h1 {
+    margin: 0;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: clamp(27px, 3vw, 36px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .015em;
+}
+
+.po-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 2px;
+    color: #D8E6E0;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.po-back:hover { color: #fff; border-color: var(--po-amber); background: rgba(255,255,255,.07); }
+.po-back:focus-visible { outline: 2px solid var(--po-amber); outline-offset: 2px; }
+
+.po-sheet { padding: 26px 28px 24px; }
+
+/* ---------- Fields ---------- */
+.po-head-grid {
+    display: grid;
+    grid-template-columns: minmax(190px, 1fr) minmax(280px, 2.2fr);
+    gap: 20px;
+    margin-bottom: 26px;
+}
+
+.po-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #3D5550;
+}
+
+.po-head-grid input,
+.po-notes textarea,
+.po-table input,
+.po-table select,
+.po-modal input,
+.po-modal select {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid #CFDBD5;
+    border-radius: 2px;
+    background: #fff;
+    color: var(--po-ink);
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.po-head-grid input:focus,
+.po-notes textarea:focus,
+.po-table input:focus,
+.po-table select:focus,
+.po-modal input:focus,
+.po-modal select:focus {
+    outline: none;
+    border-color: var(--po-amber);
+    box-shadow: 0 0 0 3px rgba(224, 163, 52, .22);
+    background: #FFFDF8;
+}
+
+.po-head-grid input { font-size: 15px; padding: 11px 12px; }
+.po-notes textarea { min-height: 76px; resize: vertical; line-height: 1.55; }
+
+.errorlist {
+    list-style: none;
+    margin: 5px 0 0;
+    padding: 0;
+    color: var(--po-oxide);
+    font-size: 11.5px;
+}
+
+/* ---------- Buttons ---------- */
+.po-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.po-btn:focus-visible { outline: 2px solid var(--po-amber); outline-offset: 2px; }
+.po-btn:disabled { opacity: .65; cursor: progress; }
+
+.po-btn--primary { background: var(--po-teal); border-color: var(--po-teal); color: #fff; }
+.po-btn--primary:hover { background: var(--po-teal-deep); border-color: var(--po-teal-deep); }
+
+.po-btn--outline { background: #fff; border-color: #A9C3B9; color: var(--po-teal); }
+.po-btn--outline:hover { background: var(--po-mint); border-color: var(--po-teal); }
+
+.po-btn--quiet { background: transparent; color: var(--po-teal); padding-left: 7px; padding-right: 7px; }
+.po-btn--quiet:hover { background: var(--po-mint); }
+
+.po-btn--link {
+    background: transparent;
+    border-color: transparent;
+    color: #5B706A;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.po-btn--link:hover { color: var(--po-ink); }
+
+/* ---------- Line items ledger ---------- */
+.po-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+.po-section-head h2 {
+    margin: 0;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: .01em;
+}
+.po-section-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.po-table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--po-mint-line);
+    border-radius: 2px;
+}
+.po-table { width: 100%; min-width: 1120px; border-collapse: collapse; table-layout: fixed; }
+
+.po-table th {
+    padding: 11px 9px;
+    background: #F0F5F2;
+    border-bottom: 2px solid #C7D9CF;
+    color: #3D5550;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+.po-table td {
+    padding: 9px;
+    border-bottom: 1px solid #E7EEEA;
+    font-size: 13px;
+    vertical-align: top;
+}
+.po-table tbody tr:last-child td { border-bottom: 0; }
+.po-table tbody tr:hover td { background: #FBFCFB; }
+
+.po-table th.po-num,
+.po-table td.po-num { text-align: right; }
+
+.po-table input[type="number"] {
+    padding: 9px 8px;
+    font-size: 13px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.po-table input[type="date"] { padding: 9px 7px; font-size: 12.5px; }
+
+.po-input-group { display: flex; align-items: flex-start; gap: 5px; }
+.po-table input.po-product-search {
+    padding: 9px 9px;
+    border-left: 3px solid var(--po-teal);
+    font-size: 13px;
+}
+.po-mini-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px; height: 38px;
+    border: 1px solid #CFDBD5;
+    border-radius: 2px;
+    background: var(--po-mint);
+    color: var(--po-teal);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.po-mini-btn:hover { background: var(--po-teal); border-color: var(--po-teal); color: #fff; }
+.po-mini-btn:focus-visible { outline: 2px solid var(--po-amber); outline-offset: 2px; }
+
+.po-table .product-suggestions {
+    margin-top: 6px;
+    border: 1px solid #D5E2DB;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 10px 18px -14px rgba(21, 44, 47, .6);
+}
+.po-table .product-suggestions:empty { display: none; }
+.po-table .product-suggestions .btn {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 1px solid #EEF3F0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--po-ink);
+    font-size: 12.5px;
+    font-weight: 400;
+    text-align: left;
+}
+.po-table .product-suggestions .btn:hover { background: var(--po-mint); }
+.po-table .product-suggestions small { display: block; padding: 8px 10px; }
+
+.po-subtotal {
+    padding: 10px 8px !important;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.po-remove {
+    display: grid;
+    place-items: center;
+    width: 32px; height: 32px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: #93A59E;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.po-remove:hover { background: #FCEFEB; border-color: #EBC5BA; color: var(--po-oxide); }
+.po-remove:focus-visible { outline: 2px solid var(--po-amber); outline-offset: 2px; }
+
+/* ---------- Receipt-style total ---------- */
+.po-total-row td { padding: 0 !important; border: 0 !important; }
+.po-total-wrap { padding: 12px 14px 0; margin-top: 4px; border-top: 1px dashed #BFCEC6; }
+.po-total-strip {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 26px;
+    background: var(--po-ink);
+    color: #fff;
+    border-radius: 2px;
+}
+.po-total-strip::before,
+.po-total-strip::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--po-sheet);
+    transform: translateY(-50%);
+}
+.po-total-strip::before { left: -7px; }
+.po-total-strip::after { right: -7px; }
+
+.po-total-label {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+.po-total-currency {
+    display: block;
+    margin-top: 3px;
+    color: #A9C6BC;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .06em;
+}
+.po-total-value {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: clamp(30px, 4vw, 40px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--po-amber);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Notes and actions ---------- */
+.po-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 28px;
+    margin-top: 24px;
+    padding-top: 22px;
+    border-top: 1px solid #E7EEEA;
+}
+.po-actions { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- New product modal ---------- */
+.po-modal .modal-content {
+    overflow: hidden;
+    border: 1px solid #12383A;
+    border-radius: 3px;
+    box-shadow: 0 30px 60px -25px rgba(10, 50, 48, .6);
+}
+.po-modal .modal-header {
+    align-items: center;
+    padding: 18px 24px;
+    background: var(--po-ink);
+    color: #fff;
+    border-bottom: 0;
+}
+.po-modal .modal-title {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 25px;
+    font-weight: 600;
+}
+.po-modal .btn-close { filter: invert(1); opacity: .75; }
+.po-modal .modal-body { padding: 24px; background: #fff; }
+.po-modal .modal-footer {
+    gap: 8px;
+    padding: 14px 24px;
+    background: #F6F9F7;
+    border-top: 1px solid #DFE9E3;
+}
+
+.po-modal-group { margin-bottom: 22px; }
+.po-modal-group:last-of-type { margin-bottom: 0; }
+.po-modal-section {
+    margin: 0 0 13px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #D9E5DE;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--po-ink);
+}
+.po-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.po-modal-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.po-field--wide { grid-column: 1 / -1; }
+.po-hint { display: block; margin-top: 5px; color: var(--po-muted); font-size: 11.5px; }
+.required-field::after { content: " *"; color: var(--po-oxide); }
+
+.po-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.po-type-choice {
+    padding: 8px 14px;
+    border: 1px solid #CFDBD5;
+    border-radius: 2px;
+    background: #fff;
+    color: #47605A;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.po-type-choice:hover { border-color: var(--po-teal); color: var(--po-teal); }
+.po-type-choice.active { background: var(--po-teal); border-color: var(--po-teal); color: #fff; }
+.po-type-choice:focus-visible { outline: 2px solid var(--po-amber); outline-offset: 2px; }
+
+.po-input-affix { display: flex; align-items: stretch; }
+.po-affix {
+    display: flex;
+    align-items: center;
+    padding: 0 11px;
+    border: 1px solid #CFDBD5;
+    border-right: 0;
+    border-radius: 2px 0 0 2px;
+    background: var(--po-mint);
+    color: var(--po-teal);
+    font-size: 12px;
+    font-weight: 600;
+}
+.po-input-affix input { border-radius: 0 2px 2px 0; }
+.po-input-affix--suffix input { border-radius: 2px 0 0 2px; }
+.po-input-affix--suffix .po-affix {
+    border-right: 1px solid #CFDBD5;
+    border-left: 0;
+    border-radius: 0 2px 2px 0;
+}
+
+.po-notice-slot:not(:empty) {
+    margin-top: 16px;
+    padding: 11px 13px;
+    border: 1px solid #DFE9E3;
+    border-left: 3px solid var(--po-teal);
+    border-radius: 0 2px 2px 0;
+    background: #F6F9F7;
+    font-size: 12.5px;
+}
+.po-notice-slot { color: #6E4034; }
+.po-notice-slot strong { color: var(--po-oxide); }
+.po-notice-slot .po-notice--ok { color: #17614A; }
+
+/* ---------- Responsive and motion ---------- */
+@media (max-width: 900px) {
+    .po-bottom { grid-template-columns: 1fr; gap: 18px; }
+    .po-actions { flex-wrap: wrap; }
+}
+
+@media (max-width: 720px) {
+    .po-page { padding: 14px 10px 28px; }
+    .po-masthead { padding: 16px 18px; }
+    .po-sheet { padding: 20px 18px; }
+    .po-head-grid { grid-template-columns: 1fr; gap: 16px; margin-bottom: 22px; }
+    .po-section-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .po-section-actions { width: 100%; }
+    .po-section-actions .po-btn { flex: 1; }
+    .po-modal-grid, .po-modal-grid--three { grid-template-columns: 1fr; }
+    .po-total-strip { padding: 15px 18px; }
+    .po-total-value { font-size: 32px; }
+}
+
+@media (max-width: 480px) {
+    .po-masthead__left { gap: 11px; }
+    .po-capsule { width: 28px; height: 14px; }
+    .po-back span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .po-page *, .po-page *::before, .po-page *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
+
+@media print {
+    .po-back, .po-section-actions, .po-remove, .po-mini-btn, .po-actions { display: none !important; }
+    .po-page { background: #fff; max-width: none; }
+    .po-document { border: 0; box-shadow: none; }
+    .po-masthead { background: #fff; color: var(--po-ink); border-bottom: 2px solid var(--po-ink); }
+    .po-capsule { border-color: var(--po-ink); }
+    .po-capsule::before { background: var(--po-ink); }
+}
+</style>
+
+<div class="po-page">
+    <div class="po-document">
+        <header class="po-masthead">
+            <div class="po-masthead__left">
+                <span class="po-capsule" aria-hidden="true"></span>
+                <h1>{{ title }}</h1>
+            </div>
+            <a href="{% url 'purchases:purchase_order_list' %}" class="po-back">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Back to orders</span>
+            </a>
+        </header>
+
+        <div class="po-sheet">
+            <form method="post" id="purchaseForm">
+                {% csrf_token %}
+
+                <div class="po-head-grid">
+                    <div>
+                        <label class="po-label" for="{{ form.invoice_number.id_for_label }}">Invoice number</label>
+                        {{ form.invoice_number }}
+                    </div>
+                    <div>
+                        <label class="po-label" for="{{ form.supplier.id_for_label }}">Supplier</label>
+                        {{ form.supplier }}
+                    </div>
+                </div>
+
+                {{ formset.management_form }}
+
+                <div class="po-section-head">
+                    <h2>Line items</h2>
+                    <div class="po-section-actions">
+                        <button type="button" class="po-btn po-btn--primary" id="add-row">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Add item
+                        </button>
+                        <button type="button" class="po-btn po-btn--outline" id="add-new-product-toolbar">
+                            <i class="fas fa-plus-circle" aria-hidden="true"></i> New product
+                        </button>
+                    </div>
+                </div>
+
+                <div class="po-table-scroll">
+                    <table class="po-table" id="items-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" width="21%">Product</th>
+                                <th scope="col" width="7%" class="po-num">Qty</th>
+                                <th scope="col" width="11%" class="po-num">Buying price</th>
+                                <th scope="col" width="9%" class="po-num">Markup %</th>
+                                <th scope="col" width="11%" class="po-num">Selling price</th>
+                                <th scope="col" width="10%">Batch no.</th>
+                                <th scope="col" width="11%">Expiry</th>
+                                <th scope="col" width="12%" class="po-num">Amount</th>
+                                <th scope="col" width="8%"><span class="po-sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item_form in formset %}
+                            <tr class="item-row">
+                                <td>
+                                    <div class="po-input-group">
+                                        <input type="text" class="product-search po-product-search" placeholder="Search or type a product" aria-label="Search products" autocomplete="off">
+                                        <button type="button" class="po-mini-btn btn-add-new-product" title="Add a new product" aria-label="Add a new product">
+                                            <i class="fas fa-plus" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <div class="product-suggestions" style="max-height: 180px; overflow-y: auto;"></div>
+                                    <div class="po-hidden">{{ item_form.product }}{{ item_form.product.errors }}</div>
+                                </td>
+                                <td class="po-num">
+                                    <label class="po-sr-only" for="{{ item_form.quantity.id_for_label }}">Quantity</label>
+                                    {{ item_form.quantity }}{{ item_form.quantity.errors }}
+                                </td>
+                                <td class="po-num">
+                                    <label class="po-sr-only" for="{{ item_form.unit_price.id_for_label }}">Buying price</label>
+                                    {{ item_form.unit_price }}{{ item_form.unit_price.errors }}
+                                </td>
+                                <td class="po-num">
+                                    <label class="po-sr-only" for="{{ item_form.markup_percent.id_for_label }}">Markup percentage</label>
+                                    {{ item_form.markup_percent }}{{ item_form.markup_percent.errors }}
+                                </td>
+                                <td class="po-num">
+                                    <label class="po-sr-only" for="{{ item_form.selling_price.id_for_label }}">Selling price</label>
+                                    {{ item_form.selling_price }}{{ item_form.selling_price.errors }}
+                                </td>
+                                <td>
+                                    <label class="po-sr-only" for="{{ item_form.batch_number.id_for_label }}">Batch number</label>
+                                    {{ item_form.batch_number }}{{ item_form.batch_number.errors }}
+                                </td>
+                                <td>
+                                    <label class="po-sr-only" for="{{ item_form.expiry_date.id_for_label }}">Expiry date</label>
+                                    {{ item_form.expiry_date }}{{ item_form.expiry_date.errors }}
+                                </td>
+                                <td class="subtotal po-subtotal">0.00</td>
+                                <td class="po-num">
+                                    <button type="button" class="po-remove remove-row" title="Remove item" aria-label="Remove item">
+                                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="po-total-row">
+                                <td colspan="9">
+                                    <div class="po-total-wrap">
+                                        <div class="po-total-strip">
+                                            <div>
+                                                <span class="po-total-label">Total</span>
+                                                <span class="po-total-currency">Amount in Tanzanian shillings</span>
+                                            </div>
+                                            <div class="po-total-value" id="total-amount">0.00</div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="po-bottom">
+                    <div class="po-notes">
+                        <label class="po-label" for="{{ form.notes.id_for_label }}">Notes</label>
+                        {{ form.notes }}
+                    </div>
+                    <div class="po-actions">
+                        <button type="submit" class="po-btn po-btn--primary">Create purchase order</button>
+                        <a href="{% url 'purchases:purchase_order_list' %}" class="po-btn po-btn--link">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add New Product Modal -->
+    <div class="modal fade po-modal" id="newProductModal" tabindex="-1" aria-labelledby="newProductModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="newProductModalLabel">Add new product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newProductForm">
+                        {% csrf_token %}
+
+                        <div class="po-modal-group">
+                            <h3 class="po-modal-section">Product information</h3>
+                            <div class="po-modal-grid">
+                                <div>
+                                    <label class="po-label required-field" for="id_name">Brand name</label>
+                                    <input type="text" name="name" id="id_name" placeholder="Enter brand name" maxlength="200" required>
+                                </div>
+                                <div>
+                                    <label class="po-label" for="id_generic_name">Generic name</label>
+                                    <input type="text" name="generic_name" id="id_generic_name" placeholder="Enter generic name" maxlength="200">
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 14px;">
+                                <fieldset>
+                                    <legend class="po-label">Product type</legend>
+                                    <input type="hidden" name="product_type" id="id_product_type" value="medicines">
+                                    <div class="po-types" role="group" aria-label="Product type">
+                                    {% for product_type, product_type_label in product_types %}
+                                        <button type="button" class="po-type-choice product-type-choice{% if forloop.first %} active{% endif %}" data-product-type="{{ product_type }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ product_type_label }}</button>
+                                    {% endfor %}
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <div class="po-modal-grid po-modal-grid--three" style="margin-top: 14px;">
+                                <div>
+                                    <label class="po-label" for="id_batch_number">Batch number</label>
+                                    <input type="text" name="batch_number" id="id_batch_number" placeholder="Enter batch number" maxlength="100">
+                                    <small class="po-hint">Batch or lot number for tracking</small>
+                                </div>
+                                <div>
+                                    <label class="po-label" for="id_expiry_date">Expiry date</label>
+                                    <input type="date" name="expiry_date" id="id_expiry_date">
+                                    <small class="po-hint">Product expiration date</small>
+                                </div>
+                                <div>
+                                    <label class="po-label" for="id_pack_size">Pack size</label>
+                                    <input type="text" name="pack_size" id="id_pack_size" placeholder="e.g. 10 tablets" maxlength="100">
+                                    <small class="po-hint">e.g. 10 tablets, 30 capsules, 250ml bottle</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="po-modal-group">
+                            <h3 class="po-modal-section">Pricing</h3>
+                            <div class="po-modal-grid po-modal-grid--three">
+                                <div>
+                                    <label class="po-label required-field" for="id_purchase_price">Buying price</label>
+                                    <div class="po-input-affix">
+                                        <span class="po-affix">TZS</span>
+                                        <input type="number" name="purchase_price" id="id_purchase_price" step="0.01" min="0" placeholder="0.00" required>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="po-label" for="id_markup_percentage">Markup</label>
+                                    <div class="po-input-affix po-input-affix--suffix">
+                                        <input type="number" name="markup_percentage" id="id_markup_percentage" value="30" step="0.01" min="0">
+                                        <span class="po-affix">%</span>
+                                    </div>
+                                    <small class="po-hint">Calculates the retail price</small>
+                                </div>
+                                <div>
+                                    <label class="po-label" for="id_selling_price">Retail price</label>
+                                    <div class="po-input-affix">
+                                        <span class="po-affix">TZS</span>
+                                        <input type="number" name="selling_price" id="id_selling_price" step="0.01" min="0" placeholder="Calculated">
+                                    </div>
+                                    <small class="po-hint">Calculated from buying price and markup</small>
+                                </div>
+                            </div>
+                            <div class="po-modal-grid" style="margin-top: 14px;">
+                                <div>
+                                    <label class="po-label" for="id_wholesale_markup_percentage">Wholesale markup</label>
+                                    <div class="po-input-affix po-input-affix--suffix">
+                                        <input type="number" name="wholesale_markup_percentage" id="id_wholesale_markup_percentage" value="15" step="0.01" min="0">
+                                        <span class="po-affix">%</span>
+                                    </div>
+                                    <small class="po-hint">Calculates the wholesale price</small>
+                                </div>
+                                <div>
+                                    <label class="po-label" for="id_wholesale_price">Wholesale price</label>
+                                    <div class="po-input-affix">
+                                        <span class="po-affix">TZS</span>
+                                        <input type="number" name="wholesale_price" id="id_wholesale_price" step="0.01" min="0" placeholder="0.00">
+                                    </div>
+                                    <small class="po-hint">Optional price for bulk customers</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="newProductErrors" class="po-notice-slot" role="alert" aria-live="polite"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="po-btn po-btn--link" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="po-btn po-btn--primary" id="saveNewProductBtn">
+                        <i class="fas fa-save" aria-hidden="true"></i> Save product
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    function formatNumber(value) {
+        return (value || 0).toFixed(2);
+    }
+
+    function formatMoney(value) {
+        return (value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calculateSubtotal(row) {
+        var quantity = parseFloat($(row).find('input[id$="-quantity"]').val()) || 0;
+        var price = parseFloat($(row).find('input[id$="-unit_price"]').val()) || 0;
+        var subtotal = quantity * price;
+        $(row).find('.subtotal').text(formatMoney(subtotal));
+        return subtotal;
+    }
+
+    function calculateTotal() {
+        var total = 0;
+        $('.item-row').each(function() {
+            total += calculateSubtotal(this);
+        });
+        $('#total-amount').text(formatMoney(total));
+    }
+
+    function fillProductDetails(row, data) {
+        row.find('input[id$="-unit_price"]').val(formatNumber(data.purchase_price));
+        row.find('input[id$="-markup_percent"]').val(formatNumber(data.markup_percent || 0));
+        row.find('input[id$="-selling_price"]').val(formatNumber(data.selling_price || data.purchase_price));
+        row.find('input[id$="-batch_number"]').val(data.batch_number || '');
+        row.find('input[id$="-expiry_date"]').val(data.expiry_date || '');
+
+        var selectedText = row.find('select option:selected').text();
+        if (selectedText) {
+            row.find('.product-search').val(selectedText.replace(/\s*\([\s\S]*\)$/, ''));
+        }
+
+        calculateTotal();
+    }
+
+    function bindProductSearch(row) {
+        var select = row.find('select');
+        var search = row.find('.product-search');
+        var suggestions = row.find('.product-suggestions');
+        var options = [];
+
+        select.find('option').each(function() {
+            if ($(this).val()) {
+                options.push({
+                    value: $(this).val(),
+                    label: $(this).text()
+                });
+            }
+        });
+
+        row.data('search-options', options);
+
+        function showSuggestions(query) {
+            query = (query || '').toLowerCase().trim();
+            suggestions.empty();
+            var found = false;
+            $.each(options, function(index, option) {
+                if (!query || option.label.toLowerCase().includes(query)) {
+                    found = true;
+                    var item = $('<button type="button" class="btn btn-sm btn-outline-secondary mb-1 me-1">').text(option.label);
+                    item.on('click', function() {
+                        select.val(option.value).trigger('change');
+                        search.val(option.label);
+                        suggestions.empty();
+                    });
+                    suggestions.append(item);
+                }
+            });
+
+            if (!found) {
+                var message = query ? 'No matching products' : 'No products available';
+                suggestions.append($('<small class="text-muted">').text(message));
+            }
+        }
+
+        search.on('focus', function() {
+            showSuggestions($(this).val());
+        });
+        search.on('input', function() {
+            showSuggestions($(this).val());
+        });
+
+        select.on('change', function() {
+            var productId = $(this).val();
+            if (productId) {
+                $.get('/inventory/api/product/' + productId + '/stock/', function(data) {
+                    fillProductDetails(row, data);
+                });
+            }
+        });
+    }
+
+    $('.item-row').each(function() {
+        bindProductSearch($(this));
+        $(this).find('input, select').on('input', function() {
+            calculateTotal();
+        });
+        $(this).find('input[id$="-markup_percent"]').on('input', function() {
+            var row = $(this).closest('.item-row');
+            var unitPrice = parseFloat(row.find('input[id$="-unit_price"]').val()) || 0;
+            var markup = parseFloat($(this).val()) || 0;
+            var sellingPrice = unitPrice * (1 + (markup / 100));
+            row.find('input[id$="-selling_price"]').val(formatNumber(sellingPrice));
+            calculateTotal();
+        });
+        calculateTotal();
+    });
+
+    $('#add-row').click(function() {
+        var formCount = parseInt($('#id_items-TOTAL_FORMS').val());
+        var newRow = $('.item-row:first').clone();
+
+        newRow.find('select').val('');
+        newRow.find('.product-search').val('');
+        newRow.find('input[type="number"], input[type="date"], input[type="text"]').val('');
+        newRow.find('.subtotal').text(formatMoney(0));
+        newRow.find('.product-suggestions').empty();
+
+        newRow.find('select, input').each(function() {
+            var name = $(this).attr('name');
+            var id = $(this).attr('id');
+            if (name) {
+                name = name.replace(/items-\d+-/, 'items-' + formCount + '-');
+                $(this).attr('name', name);
+            }
+            if (id) {
+                id = id.replace(/items-\d+-/, 'items-' + formCount + '-');
+                $(this).attr('id', id);
+            }
+        });
+
+        newRow.find('input[type="checkbox"]').remove();
+        $('#items-table tbody').append(newRow);
+        $('#id_items-TOTAL_FORMS').val(formCount + 1);
+        bindProductSearch(newRow);
+        newRow.find('input, select').on('input', function() {
+            calculateTotal();
+        });
+        newRow.find('input[id$="-markup_percent"]').on('input', function() {
+            var row = $(this).closest('.item-row');
+            var unitPrice = parseFloat(row.find('input[id$="-unit_price"]').val()) || 0;
+            var markup = parseFloat($(this).val()) || 0;
+            var sellingPrice = unitPrice * (1 + (markup / 100));
+            row.find('input[id$="-selling_price"]').val(formatNumber(sellingPrice));
+            calculateTotal();
+        });
+    });
+
+    // Delete a purchase item and keep Django formset indexes continuous.
+    $(document).off('click.purchaseOrder', '.remove-row')
+        .on('click.purchaseOrder', '.remove-row', function() {
+            var row = $(this).closest('.item-row');
+
+            if ($('.item-row').length > 1) {
+                row.remove();
+
+                // Re-index remaining form fields so Django receives a valid formset.
+                $('.item-row').each(function(index) {
+                    $(this).find('input, select, textarea').each(function() {
+                        var name = $(this).attr('name');
+                        var id = $(this).attr('id');
+
+                        if (name) {
+                            $(this).attr('name', name.replace(/items-\d+-/, 'items-' + index + '-'));
+                        }
+                        if (id) {
+                            $(this).attr('id', id.replace(/items-\d+-/, 'items-' + index + '-'));
+                        }
+                    });
+                });
+
+                $('#id_items-TOTAL_FORMS').val($('.item-row').length);
+            } else {
+                // Keep one row available, but clear its values.
+                row.find('input[type="text"], input[type="number"], input[type="date"]').val('');
+                row.find('select').val('');
+                row.find('.product-search').val('');
+                row.find('.product-suggestions').empty();
+                row.find('.subtotal').text(formatMoney(0));
+            }
+
+            calculateTotal();
+        });
+
+    // ================= Add New Product (inline modal) =================
+    // Adding a product here does NOT touch the current purchase order form.
+    // After saving, the product is available in the dropdown AND the live
+    // search of every row, so the user can keep filling the same purchase.
+    var activeProductRow = null;
+
+    function calcModalSelling() {
+        var price = parseFloat($('#id_purchase_price').val()) || 0;
+        var markup = parseFloat($('#id_markup_percentage').val()) || 0;
+        var wholesaleMarkup = parseFloat($('#id_wholesale_markup_percentage').val()) || 0;
+        var selling = price * (1 + (markup / 100));
+        var wholesale = price * (1 + (wholesaleMarkup / 100));
+        $('#id_selling_price').val(selling.toFixed(2));
+        $('#id_wholesale_price').val(wholesale.toFixed(2));
+    }
+
+    function addProductToSelect(product) {
+        var label = product.name;
+        if (product.sku) {
+            label += ' (' + product.sku + ')';
+        }
+        $('select.product-select').each(function() {
+            var $select = $(this);
+            var exists = false;
+            $select.find('option').each(function() {
+                if ($(this).val() === product.id) {
+                    exists = true;
+                    return false;
+                }
+            });
+            if (!exists) {
+                $select.append(new Option(label, product.id));
+                var row = $select.closest('.item-row');
+                var options = row.data('search-options');
+                if (options) {
+                    options.push({ value: product.id, label: label });
+                }
+            }
+        });
+    }
+
+    function openNewProductModal(row) {
+        activeProductRow = row || null;
+        $('#newProductForm')[0].reset();
+        $('#id_product_type').val('medicines');
+        $('.product-type-choice').removeClass('active').attr('aria-pressed', 'false')
+            .filter('[data-product-type="medicines"]').addClass('active').attr('aria-pressed', 'true');
+        $('#newProductErrors').empty();
+        $('#id_selling_price').val('');
+        $('#id_wholesale_price').val('');
+        calcModalSelling();
+        new bootstrap.Modal(document.getElementById('newProductModal')).show();
+    }
+
+    $(document).on('input', '#id_purchase_price, #id_markup_percentage, #id_wholesale_markup_percentage', calcModalSelling);
+    $(document).on('click', '.btn-add-new-product', function() {
+        openNewProductModal($(this).closest('.item-row'));
+    });
+    $('#add-new-product-toolbar').click(function() {
+        openNewProductModal(null);
+    });
+    $(document).on('click', '.product-type-choice', function() {
+        var productType = $(this).data('product-type');
+        $('#id_product_type').val(productType);
+        $('.product-type-choice').removeClass('active').attr('aria-pressed', 'false');
+        $(this).addClass('active').attr('aria-pressed', 'true');
+    });
+
+    function showProductSaveErrors(errors) {
+        var container = $('#newProductErrors').empty();
+        var hasErrors = false;
+
+        $.each(errors || {}, function(field, messages) {
+            if (field !== '__all__') {
+                container.append($('<strong>').text(field.replace(/_/g, ' ') + ': '));
+                hasErrors = true;
+            }
+            $.each($.isArray(messages) ? messages : [messages], function(index, message) {
+                container.append($('<div>').text(message));
+                hasErrors = true;
+            });
+        });
+
+        if (!hasErrors) {
+            container.text('Could not save the product. Please try again.');
+        }
+    }
+
+    $('#saveNewProductBtn').click(function() {
+        var productForm = $('#newProductForm')[0];
+        if (!productForm.checkValidity()) {
+            productForm.reportValidity();
+            return;
+        }
+
+        var btn = $(this);
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Saving...');
+        $.ajax({
+            url: "{% url 'inventory:api_product_create' %}",
+            method: 'POST',
+            data: $('#newProductForm').serialize(),
+            dataType: 'json'
+        })
+            .done(function(response) {
+                if (response.success) {
+                    addProductToSelect(response.product);
+                    if (activeProductRow) {
+                        activeProductRow.find('select').val(response.product.id);
+                        activeProductRow.find('.product-search').val(response.product.name);
+                        fillProductDetails(activeProductRow, response.product);
+                    }
+                    $('#newProductErrors').html('<div class="po-notice--ok">Product added. Continue filling your purchase order.</div>');
+                    setTimeout(function() {
+                        $('#newProductErrors').empty();
+                    }, 2500);
+                    bootstrap.Modal.getInstance(document.getElementById('newProductModal')).hide();
+                } else {
+                    showProductSaveErrors(response.errors);
+                }
+            })
+            .fail(function(xhr) {
+                var errors = xhr.responseJSON && xhr.responseJSON.errors;
+                if (!errors && xhr.status) {
+                    errors = {
+                        __all__: ['Product save failed (' + xhr.status + '): ' + (xhr.statusText || 'Server error')]
+                    };
+                }
+                showProductSaveErrors(errors);
+            })
+            .always(function() {
+                btn.prop('disabled', false).html('<i class="fas fa-save me-1"></i> Save product');
+            });
+    });
+});
+</script>
+{% endblock %}

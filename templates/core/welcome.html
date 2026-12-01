@@ -1,0 +1,432 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome - SyntexFlow</title>
+    {% if company and company.favicon %}
+        <link rel="icon" sizes="32x32" href="{{ company.favicon.url }}">
+    {% else %}
+        <link rel="icon" sizes="32x32" href="{% static 'favicon.png' %}">
+    {% endif %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --dark-bg: #26090E;
+            --dark-card: #34121A;
+            --dark-card-hover: #451A24;
+            --accent: #CDAB52;
+            --accent-glow: #E0BE73;
+            --gold: #CDAB52;
+            --text-primary: #FFF7E2;
+            --text-muted: #A88B7C;
+            --border: rgba(205, 171, 82, 0.18);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* Fullscreen looping video background - no controls */
+        .video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+        }
+
+        /* Dark overlay for readability */
+        .video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(180deg, rgba(38, 9, 14, 0.78) 0%, rgba(38, 9, 14, 0.86) 55%, rgba(38, 9, 14, 0.95) 100%);
+        }
+
+        .welcome-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 2rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 1.35rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .brand i {
+            color: var(--accent);
+            font-size: 1.6rem;
+        }
+
+        .brand small {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .btn-logout {
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            padding: 0.55rem 1.25rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .btn-logout:hover {
+            border-color: #E29AA5;
+            color: #E29AA5;
+            background: rgba(166, 50, 68, 0.12);
+        }
+
+        .welcome-heading {
+            text-align: center;
+            margin-bottom: 2.75rem;
+            animation: fadeUp 1s ease-out;
+        }
+
+        .welcome-heading .greeting {
+            font-size: 0.85rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--accent-glow);
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+        }
+
+        .welcome-heading h1 {
+            font-size: clamp(2rem, 5vw, 3.4rem);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-heading h1 span {
+            color: var(--accent-glow);
+        }
+
+        .welcome-heading p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            font-weight: 300;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .welcome-heading .user-name {
+            color: var(--gold);
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 1rem;
+            width: 100%;
+            max-width: 880px;
+            animation: fadeUp 1s ease-out 0.2s both;
+        }
+
+        .nav-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+            padding: 1.6rem 1rem;
+            background: rgba(52, 18, 26, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .nav-card i {
+            font-size: 1.75rem;
+            color: var(--accent-glow);
+            transition: all 0.3s ease;
+        }
+
+        .nav-card .label {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .nav-card .sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .nav-card:hover {
+            transform: translateY(-6px);
+            background: var(--dark-card-hover);
+            border-color: var(--accent);
+            box-shadow: 0 12px 30px rgba(205, 171, 82, 0.18);
+        }
+
+        .nav-card:hover i {
+            color: var(--accent);
+            transform: scale(1.15);
+        }
+
+        .enter-dashboard {
+            margin-top: 2.5rem;
+            text-align: center;
+            animation: fadeUp 1s ease-out 0.35s both;
+        }
+
+        .btn-enter {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 2.5rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #4D1018;
+            background: linear-gradient(135deg, var(--accent-glow), var(--accent));
+            text-decoration: none;
+            box-shadow: 0 8px 24px rgba(205, 171, 82, 0.35);
+            transition: all 0.3s;
+        }
+
+        .btn-enter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(205, 171, 82, 0.5);
+            color: #4D1018;
+        }
+
+        .footer-note {
+            position: absolute;
+            bottom: 1rem;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: rgba(168, 139, 124, 0.5);
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .nav-grid {
+                grid-template-columns: repeat(2, minmax(130px, 1fr));
+            }
+            .top-bar {
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .nav-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <video class="video-background" autoplay loop muted playsinline
+           preload="auto" aria-hidden="true">
+        <source src="{% static 'videos/welcome_video.mp4' %}" type="video/mp4">
+    </video>
+    <div class="video-overlay"></div>
+
+    <div class="top-bar">
+        <a class="brand" href="{% url 'core:welcome' %}" aria-label="SyntexFlow">
+            <img src="{% static 'favicon.png' %}" alt="" class="brand-logo">
+            <span>SyntexFlow</span>
+        </a>
+        <div class="top-actions">
+            <a class="btn-logout" href="{% url 'accounts:logout' %}">
+                <i class="fas fa-sign-out-alt me-1"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="welcome-container">
+        <div class="welcome-heading">
+            <div class="greeting">Welcome To</div>
+            <h1><span class="user-name"> SyntexFlow System </span></h1>
+            <p>Where would you like to go today? Choose a module below to get started.</p>
+        </div>
+
+        <div class="nav-grid">
+            {% if user_is_auditor and not user_is_admin %}
+            <a class="nav-card" href="{% url 'finance:dashboard' %}">
+                <i class="fas fa-chart-pie"></i>
+                <span class="label">Financials</span>
+                <span class="sub">P&amp;L &amp; Expenses</span>
+            </a>
+            <a class="nav-card" href="{% url 'inventory:product_list' %}">
+                <i class="fas fa-capsules"></i>
+                <span class="label">Products</span>
+                <span class="sub">View product records</span>
+            </a>
+            <a class="nav-card" href="{% url 'inventory:stock_list' %}">
+                <i class="fas fa-boxes"></i>
+                <span class="label">Stock Levels</span>
+                <span class="sub">Search and review stock</span>
+            </a>
+            <a class="nav-card" href="{% url 'inventory:product_audit' %}">
+                <i class="fas fa-clipboard-check"></i>
+                <span class="label">Product Audit</span>
+                <span class="sub">Review and print audit records</span>
+            </a>
+            <a class="nav-card" href="{% url 'accounts:profile' %}">
+                <i class="fas fa-user-circle"></i>
+                <span class="label">Profile</span>
+                <span class="sub">Account Settings</span>
+            </a>
+            {% else %}
+            {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'cashier' or user.role == 'auditor' %}
+            <a class="nav-card" href="{% url 'core:dashboard' %}">
+                <i class="fas fa-tachometer-alt"></i>
+                <span class="label">Dashboard</span>
+                <span class="sub">Overview &amp; Stats</span>
+            </a>
+            {% endif %}
+            <a class="nav-card" href="{% url 'sales:pos_view' %}">
+                <i class="fas fa-cash-register"></i>
+                <span class="label">Point of Sale</span>
+                <span class="sub">New Sale</span>
+            </a>
+            <a class="nav-card" href="{% url 'sales:sale_list' %}">
+                <i class="fas fa-receipt"></i>
+                <span class="label">Sales</span>
+                <span class="sub">Manage Sales</span>
+            </a>
+            <a class="nav-card" href="{% url 'inventory:product_list' %}">
+                <i class="fas fa-capsules"></i>
+                <span class="label">Inventory</span>
+                <span class="sub">Products &amp; Stock</span>
+            </a>
+            <a class="nav-card" href="{% url 'inventory:stock_list' %}">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span class="label">Stock Levels</span>
+                <span class="sub">Monitor Stock</span>
+            </a>
+            <a class="nav-card" href="{% url 'purchases:purchase_order_list' %}">
+                <i class="fas fa-shopping-cart"></i>
+                <span class="label">Purchases</span>
+                <span class="sub">Purchase Orders</span>
+            </a>
+            <a class="nav-card" href="{% url 'sales:customer_list' %}">
+                <i class="fas fa-users"></i>
+                <span class="label">Customers</span>
+                <span class="sub">Customer Records</span>
+            </a>
+            <a class="nav-card" href="{% url 'sales:credit_list' %}">
+                <i class="fas fa-hand-holding-usd"></i>
+                <span class="label">Credit </span>
+                <span class="sub">Track Debts</span>
+            </a>
+            {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'auditor' or user.role == 'cashier' %}
+            <a class="nav-card" href="{% url 'finance:dashboard' %}">
+                <i class="fas fa-chart-pie"></i>
+                <span class="label">Financials</span>
+                <span class="sub">P&amp;L &amp; Expenses</span>
+            </a>
+            {% endif %}
+            {% if user.is_administrator or user.is_superuser or user.role == 'manager' or user.role == 'cashier' or user.role == 'auditor' %}
+            <a class="nav-card" href="{% url 'accounts:user_list' %}">
+                <i class="fas fa-user-cog"></i>
+                <span class="label">Users</span>
+                <span class="sub">Manage Users</span>
+            </a>
+            {% endif %}
+            <a class="nav-card" href="{% url 'accounts:profile' %}">
+                <i class="fas fa-user-circle"></i>
+                <span class="label">Profile</span>
+                <span class="sub">Account Settings</span>
+            </a>
+            <a class="nav-card" href="{% url 'chatting:chat_list' %}">
+                <i class="fas fa-headset icon"></i>
+                <span class="label">Customer Care</span>
+                <span class="sub">fixing &amp; Updates</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="enter-dashboard">
+            {% if user_is_auditor and not user_is_admin %}
+            <a class="btn-enter" href="{% url 'finance:dashboard' %}">
+                <i class="fas fa-arrow-right"></i> Enter Financial Dashboard
+            </a>
+            {% else %}
+            <a class="btn-enter" href="{% url 'core:dashboard' %}">
+                <i class="fas fa-arrow-right"></i> Enter Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="footer-note">&copy; {% now "Y" %} SyntexFlow &mdash; We Develop Web Application System & Websites</div>
+</body>
+</html>

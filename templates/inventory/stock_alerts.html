@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}Alerts - Agentflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 alerts-page">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 no-print">
+        <div>
+            <h4 class="mb-1"><i class="fas fa-bell text-warning me-2"></i>Alert Center</h4>
+            <p class="text-muted mb-0">Low stock and short-expiring items. Alerts clear automatically when stock is added or expiry dates are updated.</p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-outline-secondary me-2" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>Print
+            </button>
+            <a href="{% url 'inventory:export_alerts_excel' %}" class="btn btn-outline-success me-2">
+                <i class="fas fa-file-excel me-1"></i>Export Excel
+            </a>
+            <a href="{% url 'inventory:export_alerts_pdf' %}" class="btn btn-outline-danger me-2" target="_blank">
+                <i class="fas fa-file-pdf me-1"></i>Export PDF
+            </a>
+            <a href="{% url 'inventory:stock_adjustment' %}" class="btn btn-primary">
+                <i class="fas fa-sliders-h me-1"></i>Adjust Stock
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card border-danger h-100">
+                <div class="card-body py-3 text-center">
+                    <div class="fs-3 fw-bold text-danger">{{ out_of_stock_count }}</div>
+                    <div class="text-muted small"><i class="fas fa-ban me-1"></i>Out of Stock</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card border-warning h-100">
+                <div class="card-body py-3 text-center">
+                    <div class="fs-3 fw-bold text-warning">{{ low_stock_count }}</div>
+                    <div class="text-muted small"><i class="fas fa-exclamation-triangle me-1"></i>Low Stock</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card border-info h-100">
+                <div class="card-body py-3 text-center">
+                    <div class="fs-3 fw-bold text-info">{{ expiring_count }}</div>
+                    <div class="text-muted small"><i class="fas fa-hourglass-half me-1"></i>Expiring Soon</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card border-danger h-100">
+                <div class="card-body py-3 text-center">
+                    <div class="fs-3 fw-bold text-danger">{{ expired_count }}</div>
+                    <div class="text-muted small"><i class="fas fa-calendar-xmark me-1"></i>Expired</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if not total_alerts %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+            <h5 class="text-muted">All clear — no active alerts</h5>
+            <p class="text-muted mb-0">Stock levels and expiry dates are all within healthy ranges.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if low_alerts %}
+    <!-- Low Stock Alerts -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="fas fa-exclamation-triangle text-warning me-2"></i>Low Stock &amp; Out of Stock
+            <span class="badge bg-warning text-dark">{{ low_alerts|length }}</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Category</th>
+                            <th class="text-center">Current Stock</th>
+                            <th class="text-center">Reorder Level</th>
+                            <th class="text-center">Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alert in low_alerts %}
+                        <tr>
+                            <td>
+                                <strong>{{ alert.product.name }}</strong>
+                                {% if alert.product.generic_name %}
+                                    <br><small class="text-muted">{{ alert.product.generic_name }}</small>
+                                {% endif %}
+                            </td>
+                            <td><code>{{ alert.product.sku }}</code></td>
+                            <td>{{ alert.product.product_type|default:"-" }}</td>
+                            <td class="text-center fw-bold {% if alert.product.current_stock <= 0 %}text-danger{% else %}text-warning{% endif %}">
+                                {{ alert.product.current_stock }} {{ alert.product.unit }}
+                            </td>
+                            <td class="text-center">{{ alert.product.reorder_level }} {{ alert.product.unit }}</td>
+                            <td class="text-center">
+                                {% if alert.alert_type == 'out_of_stock' %}
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Low Stock</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'inventory:product_detail' alert.product.id %}" class="btn btn-sm btn-outline-info" title="View product">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'purchases:purchase_order_create' %}?product={{ alert.product.id }}" class="btn btn-sm btn-primary" title="Reorder">
+                                    <i class="fas fa-shopping-cart"></i> Reorder
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if expiry_alerts %}
+    <!-- Expiring / Expired Alerts -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="fas fa-calendar-xmark text-danger me-2"></i>Expiring Soon &amp; Expired
+            <span class="badge bg-danger">{{ expiry_alerts|length }}</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Category</th>
+                            <th class="text-center">Expiry Date</th>
+                            <th class="text-center">Days Left</th>
+                            <th class="text-center">Stock</th>
+                            <th>Details</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alert in expiry_alerts %}
+                        <tr>
+                            <td><strong>{{ alert.product.name }}</strong></td>
+                            <td><code>{{ alert.product.sku }}</code></td>
+                            <td>{{ alert.product.category.name|default:"-" }}</td>
+                            <td class="text-center">{{ alert.expiry_date|date:"d/m/Y" }}</td>
+                            <td class="text-center">
+                                {% if alert.alert_type == 'expired' %}
+                                    <span class="badge bg-danger">{{ alert.current_value }} day{{ alert.current_value|pluralize }} ago</span>
+                                {% elif alert.days_left <= 14 %}
+                                    <span class="badge bg-danger">{{ alert.days_left }} day{{ alert.days_left|pluralize }} left</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">{{ alert.days_left }} days left</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ alert.product.current_stock }} {{ alert.product.unit }}</td>
+                            <td><small class="text-muted">{{ alert.message }}</small></td>
+                            <td>
+                                <a href="{% url 'inventory:product_detail' alert.product.id %}" class="btn btn-sm btn-outline-info" title="View product">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'inventory:stock_adjustment' %}" class="btn btn-sm btn-outline-warning" title="Write off / adjust stock">
+                                    <i class="fas fa-sliders-h"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    @media print {
+        .no-print,
+        nav.navbar,
+        .sidebar,
+        .sidebar-overlay,
+        .floating-care,
+        .messages-overlay {
+            display: none !important;
+        }
+        .alerts-page {
+            padding: 0 !important;
+        }
+        .container-fluid {
+            padding-top: 0 !important;
+        }
+        .card {
+            border: 1px solid #dee2e6 !important;
+            break-inside: avoid;
+        }
+        a.btn {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}

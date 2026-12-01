@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        @page { size: a4 landscape; margin: 18mm 14mm; }
+        body { font-family: Helvetica, sans-serif; color: #16273d; font-size: 9pt; }
+        h1 { color: #0e2f54; font-size: 20pt; margin: 0 0 4pt; }
+        .eyebrow { color: #1a6c35; font-size: 8pt; font-weight: bold; letter-spacing: 1.5pt; text-transform: uppercase; }
+        .meta { color: #756d62; margin-bottom: 16pt; }
+        .summary { border-left: 4px solid #cdab52; background: #f7f1df; padding: 9pt 12pt; margin-bottom: 16pt; }
+        .summary strong { color: #0e2f54; }
+        table { border-collapse: collapse; width: 100%; }
+        th { background: #0e2f54; color: white; text-align: left; font-size: 8pt; padding: 8pt 6pt; }
+        td { border-bottom: 1px solid #e3d5ae; padding: 7pt 6pt; vertical-align: top; }
+        .amount { text-align: right; white-space: nowrap; }
+        .footer { margin-top: 16pt; color: #756d62; font-size: 8pt; }
+    </style>
+</head>
+<body>
+    <div class="eyebrow">Purchasing / supplier ledger</div>
+    <h1>{% if supplier %}{{ supplier.name }}{% else %}Supplier purchase spend{% endif %}</h1>
+    <div class="meta">Completed purchase orders · Generated {{ generated_at|date:"d M Y, H:i" }}</div>
+    <div class="summary">
+        <strong>{{ summary.order_count|default:0 }}</strong> orders &nbsp;&nbsp;
+        <strong>TZS {{ summary.total_spend|default:0|floatformat:2 }}</strong> total spend
+    </div>
+    <table>
+        <thead>
+            <tr><th>Order</th><th>Date</th><th>Supplier</th><th>Items on order</th><th class="amount">Order total (TZS)</th></tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.po_number }}</td>
+                <td>{{ order.order_date|date:"d M Y" }}</td>
+                <td>{{ order.report_supplier.name|default:order.supplier_name|default:"—" }}</td>
+                <td>{% for line in order.items.all %}{% if not forloop.first %}, {% endif %}{{ line.product.name }}{% endfor %}</td>
+                <td class="amount">{{ order.total_amount|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5">No completed orders match the selected filters.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="footer">Each amount is the full purchase order total, not a sum of individual item rows.</div>
+</body>
+</html>

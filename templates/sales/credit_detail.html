@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Credit Detail - {{ credit.credit_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Credit Record: {{ credit.credit_number }}</h3>
+                    <div class="card-tools">
+                        <a href="{% url 'sales:credit_list' %}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Back to Credits
+                        </a>
+                        {% if credit.status != 'paid' %}
+                        <a href="{% url 'sales:credit_payment' credit.id %}" class="btn btn-success btn-sm">
+                            <i class="fas fa-money-bill"></i> Record / Complete Payment
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Credit Information</h5>
+                            <table class="table table-bordered">
+                                <tr>
+                                    <th>Credit Number:</th>
+                                    <td>{{ credit.credit_number }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Invoice Number:</th>
+                                    <td>
+                                        <a href="{% url 'sales:sale_detail' credit.sale.id %}">
+                                            {{ credit.sale.invoice_number }}
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Customer:</th>
+                                    <td>{{ credit.get_customer_display }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Credit Amount:</th>
+                                    <td><strong>TZS {{ credit.credit_amount|floatformat:0|intcomma }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Amount Paid:</th>
+                                    <td>TZS {{ credit.amount_paid|floatformat:0|intcomma }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Remaining Balance:</th>
+                                    <td>
+                                        {% if credit.remaining_balance > 0 %}
+                                            <span class="text-danger">
+                                                <strong>TZS {{ credit.remaining_balance|floatformat:0|intcomma }}</strong>
+                                            </span>
+                                        {% else %}
+                                            <span class="text-success">TZS 0 (fully paid)</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Due Date:</th>
+                                    <td>{{ credit.due_date|date:"Y-m-d"|default:"Not set" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status:</th>
+                                    <td>
+                                        {% if credit.status == 'pending' %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% elif credit.status == 'partial' %}
+                                            <span class="badge bg-info">Partially Paid</span>
+                                        {% elif credit.status == 'paid' %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% elif credit.status == 'overdue' %}
+                                            <span class="badge bg-danger">Overdue</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Created:</th>
+                                    <td>{{ credit.created_at|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Last Updated:</th>
+                                    <td>{{ credit.updated_at|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Payment History</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Amount</th>
+                                            <th>Method</th>
+                                            <th>Reference</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for payment in related_payments %}
+                                        <tr>
+                                            <td>{{ payment.created_at|date:"Y-m-d H:i" }}</td>
+                                            <td>TZS {{ payment.amount|floatformat:0|intcomma }}</td>
+                                            <td>{{ payment.get_payment_method_display }}</td>
+                                            <td>{{ payment.reference_number|default:"-" }}</td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center">No payments recorded</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {% if credit.notes %}
+                            <h5 class="mt-3">Notes</h5>
+                            <div class="alert alert-info">
+                                {{ credit.notes|linebreaks }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if credit.remaining_balance > 0 %}
+                    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <i class="fas fa-exclamation-circle"></i>
+                            <strong>Outstanding balance: TZS {{ credit.remaining_balance|floatformat:0|intcomma }}</strong>
+                            <div class="small">
+                                Open the payment page to settle the full balance (the amount is pre-filled)
+                                or record a part payment.
+                            </div>
+                        </div>
+                        <a href="{% url 'sales:credit_payment' credit.id %}" class="btn btn-success">
+                            <i class="fas fa-check-circle"></i> Complete Payment
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-3">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> Please ensure all payments are recorded properly.
+                            The remaining balance will automatically update when payments are made.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

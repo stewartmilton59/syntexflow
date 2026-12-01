@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load humanize_extras %}
+
+{% block title %}Documents - Agentflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h2 class="mb-0">
+            <i class="fas fa-folder-open me-2"></i>Documents
+            <span class="badge bg-warning text-dark">{{ documents.paginator.count }} files</span>
+        </h2>
+        {% if user.role != 'auditor' %}
+        <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#uploadCard" aria-expanded="false" aria-controls="uploadCard">
+            <i class="fas fa-upload me-1"></i>Upload Document
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body py-3">
+                    <div class="text-muted small text-uppercase">Total Files</div>
+                    <div class="h4 mb-0">{% if documents.paginator.count %}{{ documents.paginator.count }}{% else %}0{% endif %}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body py-3">
+                    <div class="text-muted small text-uppercase">Stored Size</div>
+                    <div class="h4 mb-0">{{ total_size|filesizeformat }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body py-3">
+                    <div class="text-muted small text-uppercase mb-2">Need to share a file?</div>
+                    <p class="mb-0 text-muted">Upload any document (receipts, invoices, prescriptions, reports, PDFs, images...) up to 25 MB. The whole team can view and download it.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if user.role != 'auditor' %}
+    <div class="collapse {% if form.errors %}show{% endif %}" id="uploadCard">
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-[var(--text-main)]">
+                <i class="fas fa-cloud-upload-alt me-1"></i>Upload a New Document
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" novalidate id="documentUploadForm">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-3">{{ form.document_type|as_crispy_field }}</div>
+                        <div class="col-md-3">{{ form.document_number|as_crispy_field }}</div>
+                        <div class="col-md-2">{{ form.file|as_crispy_field }}</div>
+                        <div class="col-md-2">{{ form.related_model|as_crispy_field }}</div>
+                        <div class="col-md-2">{{ form.related_id|as_crispy_field }}</div>
+                    </div>
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-4">{{ form.visibility|as_crispy_field }}</div>
+                    </div>
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-5 doc-visibility-box" id="rolesBox" style="display:none;">
+                            <div class="border rounded p-3 bg-light">
+                                <label class="form-label fw-semibold">{{ form.visible_roles.label }}</label>
+                                <div style="max-height:200px; overflow-y:auto;">
+                                    {% for role in form.visible_roles %}
+                                    <div class="form-check ms-1">
+                                        {{ role.tag }}
+                                        <label class="form-check-label" for="{{ role.id_for_label }}">{{ role.choice_label }}</label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-7 doc-visibility-box" id="usersBox" style="display:none;">
+                            <div class="border rounded p-3 bg-light">
+                                <label class="form-label fw-semibold">{{ form.visible_users.label }}</label>
+                                <div style="max-height:200px; overflow-y:auto;">
+                                    {% for user in form.visible_users %}
+                                    <div class="form-check ms-1">
+                                        {{ user.tag }}
+                                        <label class="form-check-label" for="{{ user.id_for_label }}">{{ user.choice_label }}</label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload me-1"></i>Upload
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#uploadCard">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-[var(--card-bg)]">
+            <form method="get" class="row g-2 align-items-center">
+                <div class="col-md-3 col-6">
+                    <select name="document_type" class="form-select form-select-sm">
+                        <option value="">All Types</option>
+                        {% for value, label in doc_type_choices %}
+                            <option value="{{ value }}" {% if document_type == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 col-6">
+                    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search number / related record..." value="{{ search }}">
+                </div>
+                <div class="col-md-auto">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-filter me-1"></i>Filter</button>
+                    <a href="{% url 'core:documents' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Type</th>
+                        <th>Document No.</th>
+                        <th>File</th>
+                        <th>Related</th>
+                        <th>Visible To</th>
+                        <th>Uploaded By</th>
+                        <th>Date</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr>
+                        <td>
+                            {% if doc.document_type == 'invoice' %}<span class="badge bg-info text-dark">Invoice</span>
+                            {% elif doc.document_type == 'receipt' %}<span class="badge bg-success">Receipt</span>
+                            {% elif doc.document_type == 'prescription' %}<span class="badge bg-warning text-dark">Prescription</span>
+                            {% elif doc.document_type == 'purchase_order' %}<span class="badge bg-secondary">Purchase Order</span>
+                            {% else %}<span class="badge bg-primary">Report</span>{% endif %}
+                        </td>
+                        <td class="fw-semibold">{{ doc.document_number }}</td>
+                        <td>
+                            <i class="fas fa-file me-1 text-muted"></i>{{ doc.file.name|filename }}
+                            <div class="small text-muted">{{ doc.size|filesizeformat }}</div>
+                        </td>
+                        <td>
+                            {% if doc.related_model %}
+                                <span class="text-muted">{{ doc.related_model }}</span>
+                                <div class="small text-muted">{{ doc.related_id }}</div>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.visibility == 'all' %}
+                                <span class="text-success"><i class="fas fa-eye me-1"></i>Everyone</span>
+                            {% elif doc.visibility == 'roles' %}
+                                <i class="fas fa-user-tag me-1 text-muted"></i><span class="small">{{ doc.visibility_roles.all|roles_display:role_choices }}</span>
+                                {% if doc.created_by_id == user.id %}<span class="badge bg-light text-secondary text-uppercase">roles</span>{% endif %}
+                            {% else %}
+                                <i class="fas fa-user-lock me-1 text-muted"></i><span class="small">{{ doc.visible_to_users.all|users_display }}</span>
+                                {% if doc.created_by_id == user.id %}<span class="badge bg-light text-secondary text-uppercase">users</span>{% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.created_by %}{{ doc.created_by.get_full_name|default:doc.created_by.username }}{% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                        <td class="text-nowrap">{{ doc.created_at|date:"M d, Y" }} <span class="small text-muted">{{ doc.created_at|date:"H:i" }}</span></td>
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'core:document_download' doc.id %}" class="btn btn-sm btn-outline-primary btn-icon" title="Download">
+                                <i class="fas fa-download"></i>
+                            </a>
+                            {% if user.is_superuser or user.is_administrator or doc.created_by_id == user.id %}
+                            <form method="post" action="{% url 'core:document_delete' doc.id %}" class="d-inline" onsubmit="return confirm('Delete document {{ doc.document_number }}? This cannot be undone.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No documents found</h5>
+                            <p class="text-muted">Upload your first document or adjust the filters.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if documents.has_other_pages %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if documents.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ documents.previous_page_number }}{% if document_type %}&document_type={{ document_type }}{% endif %}{% if search %}&q={{ search }}{% endif %}">Previous</a></li>
+            {% endif %}
+            {% for num in documents.paginator.page_range %}
+                {% if documents.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% else %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}{% if document_type %}&document_type={{ document_type }}{% endif %}{% if search %}&q={{ search }}{% endif %}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+            {% if documents.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ documents.next_page_number }}{% if document_type %}&document_type={{ document_type }}{% endif %}{% if search %}&q={{ search }}{% endif %}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const visSel = document.getElementById('id_visibility');
+    const rolesBox = document.getElementById('rolesBox');
+    const usersBox = document.getElementById('usersBox');
+    if (!visSel) return;
+    function toggle() {
+        const v = visSel.value;
+        rolesBox.style.display = (v === 'roles') ? '' : 'none';
+        usersBox.style.display = (v === 'users') ? '' : 'none';
+    }
+    visSel.addEventListener('change', toggle);
+    toggle();
+})();
+</script>
+{% endblock %}

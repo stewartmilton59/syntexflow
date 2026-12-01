@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Delete Payment {{ payment.payment_number }} - SyntexFlow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-[var(--text-main)]">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Confirm Delete
+                    </h5>
+                </div>
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-credit-card fa-4x text-danger mb-4"></i>
+                    <h4>Delete Payment?</h4>
+                    <p class="text-muted mb-2">You are about to delete:</p>
+                    <h5 class="text-danger">{{ payment.payment_number }}</h5>
+                    <p class="text-muted mb-0">
+                        Invoice: {{ sale.invoice_number }}<br>
+                        Amount: TZS {{ payment.amount|floatformat:2|intcomma }}<br>
+                        Method: {{ payment.get_payment_method_display }}<br>
+                        Date: {{ payment.created_at|date:'d M Y H:i' }}
+                    </p>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="fas fa-exclamation-circle me-1"></i>
+                        The payment amount will be subtracted from the invoice total. This action cannot be undone.
+                    </div>
+                </div>
+                <div class="card-footer bg-[var(--card-bg)] d-flex justify-content-between">
+                    <a href="{% url 'sales:sale_payments' pk=sale.id %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Cancel
+                    </a>
+                    <form method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-1"></i> Delete Payment
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

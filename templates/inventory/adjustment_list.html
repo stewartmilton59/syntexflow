@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Adjustment History - Agentflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i class="fas fa-clipboard-list text-warning me-2"></i>Adjustment History
+            </h2>
+            <p class="text-muted">All stock adjustments that have been recorded</p>
+        </div>
+        <div>
+            <a href="{% url 'inventory:stock_movement' %}" class="btn btn-secondary">
+                <i class="fas fa-exchange-alt me-2"></i>Stock Movements
+            </a>
+            {% if not user_is_auditor %}
+            <a href="{% url 'inventory:stock_adjustment' %}" class="btn btn-warning">
+                <i class="fas fa-sliders-h me-2"></i>Adjust Stock
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-1">{{ total_adjustments }}</h3>
+                    <span class="text-muted">Total Adjustments</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-1 text-success">{{ increase_count }}</h3>
+                    <span class="text-muted">Stock Increases</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-1 text-danger">{{ decrease_count }}</h3>
+                    <span class="text-muted">Stock Decreases</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="product" class="form-control" placeholder="Adjustment no., product name or SKU" value="{{ product_query }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Reason</label>
+                <select name="reason" class="form-select">
+                    <option value="">All reasons</option>
+                    {% for value, label in reasons %}
+                    <option value="{{ value }}" {% if reason == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Date From</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Date To</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    <i class="fas fa-search me-1"></i>Filter
+                </button>
+                <a href="{% url 'inventory:adjustment_list' %}" class="btn btn-outline-secondary" title="Clear filters">
+                    <i class="fas fa-times"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Adjustments Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Adjustment #</th>
+                            <th>Product</th>
+                            <th>Reason</th>
+                            <th>Type</th>
+                            <th>Change</th>
+                            <th>Previous Stock</th>
+                            <th>New Stock</th>
+                            <th>Created By</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for adjustment in adjustments %}
+                        <tr>
+                            <td>{{ adjustment.created_at|date:"d/m/Y H:i" }}</td>
+                            <td><strong>{{ adjustment.adjustment_number }}</strong></td>
+                            <td>
+                                <strong>{{ adjustment.product.name }}</strong><br>
+                                <small class="text-muted">{{ adjustment.product.sku }}</small>
+                            </td>
+                            <td><span class="badge bg-secondary">{{ adjustment.get_reason_display }}</span></td>
+                            <td>
+                                {% if adjustment.new_quantity > adjustment.previous_quantity %}
+                                <span class="badge bg-success"><i class="fas fa-arrow-up me-1"></i>Increase</span>
+                                {% elif adjustment.new_quantity < adjustment.previous_quantity %}
+                                <span class="badge bg-danger"><i class="fas fa-arrow-down me-1"></i>Decrease</span>
+                                {% else %}
+                                <span class="badge bg-light text-dark">No change</span>
+                                {% endif %}
+                            </td>
+                            <td class="{% if adjustment.new_quantity > adjustment.previous_quantity %}text-success{% elif adjustment.new_quantity < adjustment.previous_quantity %}text-danger{% endif %}">
+                                {% if adjustment.new_quantity > adjustment.previous_quantity %}+{% elif adjustment.new_quantity < adjustment.previous_quantity %}-{% endif %}{{ adjustment.quantity }}
+                            </td>
+                            <td>{{ adjustment.previous_quantity }}</td>
+                            <td>{{ adjustment.new_quantity }}</td>
+                            <td>
+                                <small>{{ adjustment.created_by.get_full_name|default:adjustment.created_by.username|default:"System" }}</small>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ adjustment.notes|default:"-" }}</small>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="10" class="text-center py-5">
+                                <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No stock adjustments found</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if adjustments.has_other_pages %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if adjustments.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page={{ adjustments.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Previous</a></li>
+                    {% endif %}
+
+                    {% for num in adjustments.paginator.page_range %}
+                        {% if adjustments.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > adjustments.number|add:'-3' and num < adjustments.number|add:'3' %}
+                            <li class="page-item"><a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if adjustments.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ adjustments.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

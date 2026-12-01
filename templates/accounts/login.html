@@ -1,0 +1,431 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login - SyntexFlow{% endblock %}
+
+{% block auth_content %}
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+#login-page *{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    background:#E7CFA2;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+
+#login-page .lg-wrap{
+    width:1200px;
+    height:780px;
+    background:#4D1018;
+    border-radius:30px;
+    overflow:hidden;
+    display:grid;
+    grid-template-columns:1.1fr 1fr;
+    box-shadow:0 20px 50px rgba(77,16,24,.4);
+}
+
+/* LEFT SIDE */
+
+#login-page .left{
+    position:relative;
+    background:#0E2F54;
+}
+
+#login-page .overlay{
+    position:absolute;
+    inset:0;
+    background:
+        linear-gradient(to top,
+            rgba(30,8,12,.85),
+            rgba(77,16,24,.25)),
+        url("{% static 'img/login_img.jpeg' %}") center/cover no-repeat;
+}
+
+#login-page .logo{
+    position:absolute;
+    top:35px;
+    left:40px;
+    color:#FFF7E2;
+    font-size:28px;
+    font-weight:600;
+    z-index:2;
+}
+
+#login-page .logo img{
+    width:30px;
+    height:30px;
+    object-fit:contain;
+    margin-right:8px;
+    vertical-align:-6px;
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.3));
+}
+
+#login-page .content{
+    position:absolute;
+    bottom:55px;
+    left:45px;
+    color:#FFF7E2;
+    z-index:2;
+    max-width:520px;
+}
+
+#login-page .dots{
+    display:flex;
+    gap:8px;
+    margin-bottom:20px;
+}
+
+#login-page .dots span{
+    width:28px;
+    height:5px;
+    background:rgba(205,171,82,.45);
+    border-radius:10px;
+}
+
+#login-page .dots span.active{
+    background:#CDAB52;
+}
+
+#login-page .content h1{
+    font-size:52px;
+    line-height:1.1;
+    margin-bottom:15px;
+}
+
+#login-page .content p{
+    font-size:20px;
+    color:#E4CFAF;
+}
+
+/* RIGHT */
+
+#login-page .right{
+    padding:60px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+}
+
+#login-page .form-box{
+    width:100%;
+    max-width:420px;
+}
+
+#login-page .lg-switch{
+    width:180px;
+    background:#2E0910;
+    border-radius:40px;
+    display:flex;
+    padding:5px;
+    margin:auto;
+}
+
+#login-page .lg-switch button{
+    flex:1;
+    border:none;
+    padding:12px;
+    background:none;
+    color:#FFF7E2;
+    border-radius:30px;
+    cursor:pointer;
+    font-size:15px;
+}
+
+#login-page .lg-switch button.active{
+    background:#CDAB52;
+    color:#4D1018;
+    font-weight:600;
+}
+
+#login-page h2{
+    color:#FFF7E2;
+    text-align:center;
+    font-size:42px;
+    margin:45px 0;
+}
+
+#login-page .lg-input-box{
+    margin-bottom:18px;
+    position:relative;
+}
+
+#login-page .lg-input-box input{
+    width:100%;
+    height:60px;
+    border:none;
+    border-radius:14px;
+    background:#3A0D15;
+    color:#FFF7E2;
+    padding:0 20px 0 52px;
+    font-size:16px;
+    outline:none;
+}
+
+#login-page .lg-input-box i{
+    position:absolute;
+    left:18px;
+    top:50%;
+    transform:translateY(-50%);
+    color:#A88B7C;
+    pointer-events:none;
+}
+
+#login-page .lg-input-box .eye{
+    right:18px;
+    left:auto;
+    cursor:pointer;
+    pointer-events:auto;
+}
+
+#login-page .lg-input-box input::placeholder{
+    color:#A88B7C;
+}
+
+#login-page .lg-input-box input:focus{
+    box-shadow:0 0 0 2px rgba(205,171,82,.7);
+}
+
+#login-page .lg-error{
+    display:block;
+    color:#E29AA5;
+    font-size:12px;
+    margin-top:5px;
+    padding-left:5px;
+}
+
+#login-page .lg-alert{
+    background:rgba(205,171,82,.15);
+    border:1px solid rgba(205,171,82,.4);
+    color:#CDAB52;
+    border-radius:12px;
+    padding:12px 16px;
+    font-size:13px;
+    margin-bottom:18px;
+    text-align:center;
+}
+
+#login-page .lg-alert.error{
+    background:rgba(166,50,68,.16);
+    border-color:rgba(166,50,68,.45);
+    color:#E29AA5;
+}
+
+#login-page .lg-btn{
+    width:100%;
+    height:60px;
+    border:none;
+    border-radius:15px;
+    background:#CDAB52;
+    color:#4D1018;
+    font-size:18px;
+    font-weight:600;
+    margin-top:20px;
+    cursor:pointer;
+    box-shadow:0 0 20px rgba(205,171,82,.4);
+    transition:.25s;
+}
+
+#login-page .lg-btn:hover{
+    background:#E0BE73;
+    box-shadow:0 0 28px rgba(205,171,82,.6);
+}
+
+#login-page .or{
+    text-align:center;
+    color:#A88B7C;
+    margin:35px 0;
+    position:relative;
+}
+
+#login-page .or::before,
+#login-page .or::after{
+    content:'';
+    position:absolute;
+    top:50%;
+    width:42%;
+    height:1px;
+    background:rgba(205,171,82,.25);
+}
+
+#login-page .or::before{
+    left:0;
+}
+
+#login-page .or::after{
+    right:0;
+}
+
+#login-page .social{
+    display:flex;
+    gap:15px;
+}
+
+#login-page .social a{
+    flex:1;
+    height:55px;
+    background:#3A0D15;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    border-radius:12px;
+    text-decoration:none;
+    color:#FFF7E2;
+    font-size:22px;
+    transition:.3s;
+}
+
+#login-page .social a:hover{
+    background:#CDAB52;
+    color:#4D1018;
+}
+
+@media(max-width:1000px){
+
+#login-page .lg-wrap{
+    width:95%;
+    height:auto;
+    grid-template-columns:1fr;
+}
+
+#login-page .left{
+    min-height:400px;
+}
+
+#login-page .right{
+    padding:40px;
+}
+
+#login-page .content h1{
+    font-size:42px;
+}
+
+}
+    </style>
+
+<div id="login-page">
+
+    <div class="lg-wrap">
+
+        <!-- LEFT -->
+        <div class="left">
+
+            <div class="overlay"></div>
+
+            <div class="logo">
+                <img src="{% static 'favicon.png' %}" alt="SyntexFlow">
+                SyntexFlow
+            </div>
+
+            <div class="content">
+
+                <h1>Your Pharmacy,<br>Streamlined</h1>
+
+                <p>
+                    Manage sales, inventory, purchases and finances — all in one place.
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right">
+
+            <div class="form-box">
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="lg-alert {% if message.tags == 'error' %}error{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if login_attempts_count > 0 %}
+                    <div class="lg-alert error">
+                        Failed login attempt #{{ login_attempts_count }}.
+                        {% if login_attempts_count < 5 %}
+                            {{ 5|add:"-"|add:login_attempts_count }} attempts remaining before lockout.
+                        {% else %}
+                            Account locked for 30 minutes.
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <h2>Welcome Back</h2>
+
+                {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                        <div class="lg-alert error">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="lg-input-box">
+
+                        <input type="text"
+                               name="{{ form.username.html_name }}"
+                               placeholder="Username or Email"
+                               value="{{ form.username.value|default:'' }}"
+                               autofocus required>
+                        {% if form.username.errors %}
+                            <small class="lg-error">{{ form.username.errors.0 }}</small>
+                        {% endif %}
+                    </div>
+
+                    <div class="lg-input-box">
+
+                        <input type="password"
+                               id="passwordInput"
+                               name="{{ form.password.html_name }}"
+                               placeholder="Password"
+                               required>
+
+                        {% if form.password.errors %}
+                            <small class="lg-error">{{ form.password.errors.0 }}</small>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="lg-btn">
+                        Log In
+                    </button>
+
+                </form>
+
+                {% if google_login_enabled %}
+                <div class="or">or</div>
+
+                <div class="social">
+                    <a href="{% url 'accounts:google_login' %}" title="Sign in with Google">
+                        <svg width="22" height="22" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z" fill="#FFC107"/>
+                            <path d="M6.3 14.7l7 5.1C14.8 16.2 19 13 24 13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 16.3 2 9.7 6.6 6.3 14.7z" fill="#FF3D00"/>
+                            <path d="M24 46c5.4 0 10.3-1.8 14.1-5l-6.5-5.5C29.5 37.1 26.9 38 24 38c-6 0-11.1-4-12.8-9.5l-7 5.4C7.7 41.4 15.3 46 24 46z" fill="#4CAF50"/>
+                            <path d="M44.5 20H24v8.5h11.8c-1 3.1-2.8 5.7-5.2 7.5l6.5 5.5c3.8-3.5 7.4-9.5 7.4-17.5 0-1.3-.2-2.7-.5-4z" fill="#1976D2"/>
+                        </svg>
+                    </a>
+                </div>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

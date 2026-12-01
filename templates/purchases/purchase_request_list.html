@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Purchase Requests - SyntexFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Purchase Requests</h4>
+        <p class="text-muted small mb-0">Manage and track internal stock requisitions</p>
+    </div>
+    <a href="{% url 'purchases:purchase_request_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i> New Request
+    </a>
+</div>
+
+<!-- Quick Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3 border-0 shadow-sm">
+            <span class="text-muted small">Total Requests</span>
+            <h3 class="fw-bold my-1">{{ total_requests|default:"0" }}</h3>
+            <span class="small text-muted"><i class="fas fa-list me-1"></i> All time</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 border-0 shadow-sm">
+            <span class="text-muted small">Pending Approval</span>
+            <h3 class="fw-bold my-1 text-warning">{{ pending_requests|default:"0" }}</h3>
+            <span class="small text-warning"><i class="fas fa-clock me-1"></i> Awaiting review</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 border-0 shadow-sm">
+            <span class="text-muted small">Approved</span>
+            <h3 class="fw-bold my-1 text-success">{{ approved_requests|default:"0" }}</h3>
+            <span class="small text-success"><i class="fas fa-check-circle me-1"></i> Ready for PO</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 border-0 shadow-sm">
+            <span class="text-muted small">Rejected</span>
+            <h3 class="fw-bold my-1 text-danger">{{ rejected_requests|default:"0" }}</h3>
+            <span class="small text-danger"><i class="fas fa-times-circle me-1"></i> Declined</span>
+        </div>
+    </div>
+</div>
+
+<!-- Requests Table Card -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Req ID</th>
+                        <th>Requested By</th>
+                        <th>Date</th>
+                        <th>Priority</th>
+                        <th>Estimated Total</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+<tbody>
+    {% for request in purchase_requests %}
+    <tr>
+        <td class="fw-semibold">#PR-{{ request.id }}</td>
+        <td>
+            <div class="d-flex align-items-center">
+                <!-- Using Product name since requested_by doesn't exist in the model -->
+                <span class="fw-medium">{{ request.product.name }}</span>
+            </div>
+        </td>
+        <td>{{ request.created_at|date:"M d, Y" }}</td>
+        <td>
+            <!-- Using Quantity since priority doesn't exist in the model -->
+            <span class="badge bg-secondary-subtle text-secondary">Qty: {{ request.quantity }}</span>
+        </td>
+        <!-- Updated to use estimated_buying_price -->
+        <td class="fw-semibold">TZS {{ request.estimated_buying_price|floatformat:2|intcomma }}</td>
+        <td>
+            <!-- Updated to match the uppercase Status.choices in the model -->
+            {% if request.status == 'APPROVED' %}
+                <span class="badge bg-success-subtle text-success"><i class="fas fa-check me-1"></i>Approved</span>
+            {% elif request.status == 'PENDING' %}
+                <span class="badge bg-warning-subtle text-warning"><i class="fas fa-hourglass-half me-1"></i>Pending</span>
+            {% elif request.status == 'REJECTED' %}
+                <span class="badge bg-danger-subtle text-danger"><i class="fas fa-times me-1"></i>Rejected</span>
+            {% else %}
+                <span class="badge bg-info-subtle text-info">{{ request.get_status_display }}</span>
+            {% endif %}
+        </td>
+        <td class="text-end">
+            {% if request.status == 'APPROVED' %}
+            <a href="{% url 'purchases:purchase_request_print' request.id %}" class="btn btn-sm btn-outline-success me-1" title="Print" target="_blank">
+                <i class="fas fa-print"></i>
+            </a>
+            {% endif %}
+            {% if request.status == 'PENDING' %}
+            <a href="{% url 'purchases:purchase_request_edit' request.id %}" class="btn btn-sm btn-outline-primary me-1" title="Edit">
+                <i class="fas fa-edit"></i>
+            </a>
+            {% endif %}
+            {% if request.status == 'PENDING' and can_approve %}
+            <form method="post" action="{% url 'purchases:purchase_request_approve' request.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="approve">
+                <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Approve">
+                    <i class="fas fa-check"></i>
+                </button>
+            </form>
+            <form method="post" action="{% url 'purchases:purchase_request_approve' request.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+                <button type="submit" class="btn btn-sm btn-outline-danger me-1" title="Reject">
+                    <i class="fas fa-times"></i>
+                </button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="7" class="text-center py-4 text-muted">No purchase requests found.</td>
+    </tr>
+    {% endfor %}
+</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

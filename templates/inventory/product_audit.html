@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Product Audit - Agentflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1"><i class="fas fa-clipboard-check text-primary me-2"></i>Product Audit</h4>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="#">Inventory</a></li>
+                    <li class="breadcrumb-item active">Product Audit</li>
+                </ol>
+            </nav>
+            <p class="text-muted mb-0 mt-1">
+                Complete product information without stock quantities
+            </p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+            <i class="fas fa-print me-1"></i> Print
+        </button>
+    </div>
+
+    <!-- Filters Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Product Name</label>
+                    <input type="text"
+                           class="form-control"
+                           name="search"
+                           value="{{ search|default:'' }}"
+                           placeholder="Search by brand name, generic name or SKU...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Min Price (TZS)</label>
+                    <input type="number"
+                           class="form-control"
+                           name="min_price"
+                           value="{{ min_price|default:'' }}"
+                           min="0"
+                           step="0.01"
+                           placeholder="0.00">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Max Price (TZS)</label>
+                    <input type="number"
+                           class="form-control"
+                           name="max_price"
+                           value="{{ max_price|default:'' }}"
+                           min="0"
+                           step="0.01"
+                           placeholder="0.00">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-search me-1"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Audit Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-[var(--card-bg)] d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-clipboard-list me-2 text-primary"></i>
+                Product Information
+            </h5>
+            <span class="badge bg-primary">{{ products.paginator.count }} products total</span>
+        </div>
+        <div class="card-body p-0">
+            {% if products %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Brand Name</th>
+                            <th>Generic Name</th>
+                            <th>Batch Number</th>
+                            <th>Expiry Date</th>
+                            <th>Pack Size</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td class="fw-semibold">{{ product.name }}</td>
+                            <td>{{ product.generic_name|default:"-" }}</td>
+                            <td>{{ product.batch_number|default:"-" }}</td>
+                            <td>
+                                {% if product.expiry_date %}
+                                    {% if product.expiry_date < today %}
+                                        <span class="text-danger fw-bold">{{ product.expiry_date|date:"Y-m-d" }} <i class="fas fa-exclamation-circle"></i></span>
+                                    {% else %}
+                                        {{ product.expiry_date|date:"Y-m-d" }}
+                                    {% endif %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ product.pack_size|default:"-" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No products found</h5>
+                <p class="text-muted">Try adjusting your filters</p>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if products.has_other_pages %}
+        <div class="card-footer bg-[var(--card-bg)]">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mb-0">
+                    {% if products.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ products.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link"><i class="fas fa-chevron-left"></i></span>
+                        </li>
+                    {% endif %}
+
+                    {% for num in products.paginator.page_range %}
+                        {% if products.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if products.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ products.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link"><i class="fas fa-chevron-right"></i></span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            <div class="text-center text-muted small mt-2">
+                Showing {{ products.start_index }} - {{ products.end_index }} of {{ products.paginator.count }} products
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============ PRINT AREA (invoice design, hidden on screen) ============ -->
+<style>
+    #auditPrintArea {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        width: 100%;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #1f2937;
+    }
+
+    @media print {
+        body * { visibility: hidden; }
+        #auditPrintArea, #auditPrintArea * { visibility: visible; }
+        #auditPrintArea {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 12mm 15mm;
+            background: #ffffff;
+        }
+    }
+
+    #auditPrintArea .ap-container { width: 100%; }
+    #auditPrintArea .ap-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 3px double #0d5c3a;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+    }
+    #auditPrintArea .ap-brand { display: flex; align-items: center; gap: 15px; }
+    #auditPrintArea .ap-logo { max-width: 80px; height: auto; }
+    #auditPrintArea .ap-company-title {
+        font-size: 24px; font-weight: bold; color: #0d5c3a;
+        letter-spacing: 0.5px; margin-bottom: 4px; text-transform: uppercase;
+    }
+    #auditPrintArea .ap-company-details { font-size: 11px; color: #4b5563; line-height: 1.4; }
+    #auditPrintArea .ap-meta { border-collapse: collapse; font-size: 11px; }
+    #auditPrintArea .ap-meta td { padding: 2px 8px; text-align: right; }
+    #auditPrintArea .ap-meta td.label { font-weight: bold; color: #0d5c3a; text-transform: uppercase; }
+    #auditPrintArea .ap-titlebox {
+        border: 1px solid #bcdbc8; border-left: 5px solid #0d5c3a;
+        background-color: #f0f7f3; padding: 12px 16px; margin-bottom: 20px; border-radius: 2px;
+    }
+    #auditPrintArea .ap-title { font-size: 16px; font-weight: bold; color: #0d5c3a; }
+    #auditPrintArea .ap-subtitle { font-size: 11px; color: #4b5563; margin-top: 4px; }
+    #auditPrintArea table.ap-table {
+        width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 20px;
+    }
+    #auditPrintArea .ap-table th {
+        background-color: #0d5c3a; color: #ffffff; font-size: 8px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.3px; padding: 8px 4px;
+        border: 1px solid #0d5c3a;
+    }
+    #auditPrintArea .ap-table td {
+        font-size: 9px; padding: 6px 4px; color: #1f2937;
+        border-bottom: 1px solid #bcdbc8; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb;
+    }
+    #auditPrintArea .ap-table tbody tr:nth-child(even) { background-color: #fafdfb; }
+    #auditPrintArea .ap-center { text-align: center; }
+    #auditPrintArea .ap-right { text-align: right; }
+    #auditPrintArea .ap-summary {
+        display: flex; justify-content: space-between; align-items: flex-start;
+        margin-top: 15px; padding-top: 10px; border-top: 2px solid #0d5c3a;
+    }
+    #auditPrintArea .ap-summary-box {
+        border: 1px solid #bcdbc8; background-color: #f0f7f3;
+        padding: 12px 16px; border-radius: 4px; min-width: 220px;
+    }
+    #auditPrintArea .ap-summary-box h4 {
+        margin: 0 0 8px 0; font-size: 11px; font-weight: bold; color: #0d5c3a;
+        text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    #auditPrintArea .ap-summary-row {
+        display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0;
+    }
+    #auditPrintArea .ap-summary-row.total {
+        font-weight: bold; font-size: 12px; border-top: 1px solid #bcdbc8;
+        padding-top: 4px; margin-top: 4px; color: #0d5c3a;
+    }
+    #auditPrintArea .ap-footer {
+        margin-top: 25px; padding-top: 15px; border-top: 1px dashed #bcdbc8;
+    }
+    #auditPrintArea .ap-payment-title {
+        font-size: 11px; font-weight: bold; color: #0d5c3a;
+        text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px;
+    }
+    #auditPrintArea .ap-bank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    #auditPrintArea .ap-bank-card {
+        border: 1px solid #bcdbc8; background-color: #f0f7f3; padding: 12px; border-radius: 4px; font-size: 11px;
+    }
+    #auditPrintArea .ap-bank-name { font-weight: bold; color: #0d5c3a; margin-bottom: 4px; font-size: 12px; }
+    #auditPrintArea .ap-terms {
+        margin-top: 15px; padding-top: 10px; border-top: 1px dashed #bcdbc8;
+        font-size: 11px; color: #6b7280;
+    }
+</style>
+
+<div id="auditPrintArea">
+    <div class="ap-container">
+
+        <!-- Header Section -->
+        <div class="ap-header">
+            <div class="ap-brand">
+                {% if company and company.logo %}
+                    <img src="{{ company.logo.url }}" alt="Pharmacy Logo" class="ap-logo">
+                {% else %}
+                    <img src="{% static 'img/logo.png' %}" alt="Pharmacy Logo" class="ap-logo">
+                {% endif %}
+                <div>
+                    <div class="ap-company-title">{{ pharmacy_info.name }}</div>
+                    <div class="ap-company-details">
+                        {% if pharmacy_info.p_o_box %}P.O.BOX {{ pharmacy_info.p_o_box }}{% endif %}
+                        {% if pharmacy_info.location %}, {{ pharmacy_info.location }}{% endif %}<br>
+                        Tel: {{ pharmacy_info.phone }} | Email: {{ pharmacy_info.email }}
+                    </div>
+                </div>
+            </div>
+            <div>
+                <table class="ap-meta">
+                    <tr>
+                        <td class="label">Date:</td>
+                        <td>{{ report_date }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Report:</td>
+                        <td><strong>PRODUCT AUDIT</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="label">TIN:</td>
+                        <td>{{ pharmacy_info.tin }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Total Products:</td>
+                        <td>{{ all_products|length }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Report Info Box -->
+        <div class="ap-titlebox">
+            <div class="ap-title">Product Audit Report</div>
+            <div class="ap-subtitle">
+                Generated by: {{ generated_by }}
+                {% if search %} | Name/SKU: {{ search }}{% endif %}
+                {% if min_price %} | Min Retail Price: {{ min_price }}{% endif %}
+                {% if max_price %} | Max Retail Price: {{ max_price }}{% endif %}
+            </div>
+        </div>
+
+        <!-- Audit Table (no stock quantity) -->
+        <table class="ap-table">
+            <thead>
+                <tr>
+<th style="width: 4%;">#</th>
+<th style="width: 14%;">BRAND NAME</th>
+<th style="width: 24%;">GENERIC</th>
+<th style="width: 8%;">QUANTITY</th>
+<th style="width: 10%;">PACK SIZE</th>
+<th style="width: 9%;">BATCH</th>
+<th style="width: 9%;">EXP DATE</th>
+<th style="width: 7%;">BUYING</th>
+<th style="width: 7%;">RETAIL</th>
+<th style="width: 8%;">WHOLESALE</th>
+
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in all_products %}
+                <tr>
+                    <td class="ap-center">{{ forloop.counter }}</td>
+                    <td><strong>{{ product.name }}</strong></td>
+                    <td>{{ product.generic_name|default:"-" }}</td>
+                    <td>{{ product.category.name|default:"-" }}</td>
+                    <td>{{ product.pack_size|default:"-" }}</td>
+                    <td class="ap-center">{{ product.batch_number|default:"-" }}</td>
+                    <td class="ap-center">{{ product.expiry_date|date:"d/m/Y"|default:"-" }}</td>
+                    <td class="ap-right">{{ product.purchase_price|floatformat:0|intcomma }}</td>
+                    <td class="ap-right">{{ product.selling_price|floatformat:0|intcomma }}</td>
+                    <td class="ap-right">{{ product.wholesale_price|floatformat:0|intcomma|default:"-" }}</td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="15" class="ap-center" style="padding: 30px; color: #6b7280;">
+                        No products found for the selected criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Summary -->
+        <div class="ap-summary">
+            <div class="ap-summary-box">
+                <h4>Audit Summary</h4>
+                <div class="ap-summary-row"><span>Total Products</span><span>{{ all_products|length }}</span></div>
+                <div class="ap-summary-row total"><span>Total Retail Value</span><span>TZS {{ total_retail_value|floatformat:2|intcomma }}</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "chatting/base.html" %}
+
+{% block title %}Start a new chat — Customer Care{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="hero">
+    <h2>Start a new chat</h2>
+    <p>Tell us what you need help with. A conversation will only be opened when you hit "Start chat".</p>
+  </div>
+
+  <div class="auth-card">
+    <form method="post" action="{% url 'chatting:start_chat' %}">
+      {% csrf_token %}
+      <p>
+        <label for="topic">Topic (optional)</label>
+        <input type="text" name="topic" id="topic" maxlength="200"
+               placeholder="e.g. Order status, Billing question…">
+      </p>
+      <p>
+        <label for="message">First message</label>
+        <textarea name="message" id="message" rows="5"
+                  placeholder="Describe your issue so we can help faster…" required></textarea>
+      </p>
+      <button type="submit" class="btn-primary">
+        <i class="fas fa-comments" aria-hidden="true"></i> Start chat
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-card textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+}
+</style>
+{% endblock %}

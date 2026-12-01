@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}View Pricelist - Agentflow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4><i class="fas fa-tags me-2 text-primary"></i>View Pricelist</h4>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-file-pdf me-2"></i>Generate Printable Pricelist PDF</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                Generate a PDF of all active products with columns:
+                <strong>Brand Name, Generic Name, Pack Size, Expiry Date</strong> and your chosen price column.
+            </p>
+            <form method="get" action="{% url 'inventory:pricelist_pdf' %}" target="_blank">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Display Price Column:</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="price_type" id="retail" value="retail" checked>
+                        <label class="form-check-label" for="retail">
+                            Retail Price
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="price_type" id="wholesale" value="wholesale">
+                        <label class="form-check-label" for="wholesale">
+                            Wholesale Price
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-file-pdf me-1"></i> Print Pricelist PDF
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ supplier.name }} | Supplier purchasing{% endblock %}
+
+{% block content %}
+<style>
+    .supplier-detail { --sd-ink: #0e2f54; --sd-gold: #cdab52; }
+    .supplier-detail .sd-hero { position: relative; overflow: hidden; padding: clamp(1.35rem, 3vw, 2.3rem); color: #fff7e2; border-radius: 1.1rem; background: linear-gradient(115deg, #0e2f54, #173c59 72%, #28563f); }
+    .supplier-detail .sd-hero:after { content: ""; position: absolute; width: 18rem; height: 18rem; right: -5rem; top: -10rem; border: 1px solid rgba(205,171,82,.48); border-radius: 50%; box-shadow: 0 0 0 2rem rgba(205,171,82,.06), 0 0 0 4rem rgba(205,171,82,.04); pointer-events: none; }
+    .supplier-detail .sd-eyebrow { color: #e7cc7e; font-size: .73rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .supplier-detail .sd-hero h1 { margin: .45rem 0; font: clamp(1.55rem, 4vw, 2rem)/1.2 var(--font-display, Georgia, serif); overflow-wrap: anywhere; }
+    .supplier-detail .sd-hero p { margin: 0; color: rgba(255,247,226,.76); }
+    .supplier-detail .sd-card { background: var(--card-bg, #fff7e2); border: 1px solid var(--border-color, #e3d5ae); border-radius: .95rem; box-shadow: var(--shadow-sm, 0 2px 8px #0000000a); }
+    .supplier-detail .sd-stat { height: 100%; padding: 1.15rem 1.3rem; }
+    .supplier-detail .sd-label { color: var(--text-muted, #756d62); font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .supplier-detail .sd-value { margin-top: .35rem; color: var(--text-main, #16273d); font-size: clamp(1.1rem, 2vw, 1.5rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .supplier-detail .sd-title { color: var(--text-main, #16273d); font: 1.35rem/1.25 var(--font-display, Georgia, serif); }
+    .supplier-detail .sd-filter { padding: 1.2rem; }
+    .supplier-detail .sd-filter .form-label { color: var(--text-secondary, #5a4740); font-size: .76rem; font-weight: 700; }
+    .supplier-detail .sd-filter .form-control, .supplier-detail .sd-filter .form-select { min-height: 43px; border-color: var(--border-color, #e3d5ae); background-color: var(--elevated, #fffbef); color: var(--text-main, #16273d); }
+    .supplier-detail .sd-filter .form-control:focus, .supplier-detail .sd-filter .form-select:focus { border-color: var(--sd-gold); box-shadow: 0 0 0 .2rem rgba(205,171,82,.16); }
+    .supplier-detail .sd-table thead th { color: var(--text-muted, #756d62); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; border-bottom-color: var(--border-color, #e3d5ae); }
+    .supplier-detail .sd-table td { color: var(--text-main, #16273d); vertical-align: middle; border-color: var(--border-light, #efe3c4); }
+    .supplier-detail .sd-order { color: var(--sd-ink); font-weight: 700; text-decoration: none; }
+    .supplier-detail .sd-order:hover { color: #1a6c35; text-decoration: underline; }
+    .supplier-detail .sd-amount { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .supplier-detail .sd-items { color: var(--text-muted, #756d62); font-size: .82rem; }
+    .supplier-detail .sd-mobile-order { display: none; }
+    @media (max-width: 767.98px) {
+        .supplier-detail .sd-hero { border-radius: .85rem; }
+        .supplier-detail .sd-hero-actions { position: relative; z-index: 1; }
+        .supplier-detail .sd-order-table { display: none; }
+        .supplier-detail .sd-mobile-order { display: block; padding: 1rem; border: 1px solid var(--border-color, #e3d5ae); border-radius: .8rem; background: var(--elevated, #fffbef); }
+        .supplier-detail .sd-mobile-order + .sd-mobile-order { margin-top: .7rem; }
+        .supplier-detail .sd-mobile-order-top { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; }
+    }
+</style>
+
+<div class="container-fluid supplier-detail py-2 py-lg-3">
+    <header class="sd-hero mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <div class="sd-eyebrow"><a href="{% url 'purchases:supplier_list' %}" class="text-decoration-none" style="color:inherit">Suppliers</a> / Supplier ledger</div>
+            <h1>{{ supplier.name }}</h1>
+            <p>Supplier profile and completed purchase orders, measured by full order total.</p>
+        </div>
+        <div class="sd-hero-actions d-flex flex-wrap gap-2">
+            <a href="{% url 'purchases:supplier_detail_spend_export' supplier.pk 'pdf' %}?{{ query_string }}{% if query_string %}&{% endif %}format=pdf" class="btn btn-outline-light"><i class="fas fa-file-pdf me-2" aria-hidden="true"></i>PDF</a>
+            <a href="{% url 'purchases:supplier_detail_spend_export' supplier.pk 'excel' %}?{{ query_string }}{% if query_string %}&{% endif %}format=excel" class="btn btn-warning fw-semibold"><i class="fas fa-file-excel me-2" aria-hidden="true"></i>Excel</a>
+        </div>
+    </header>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="sd-card sd-stat"><div class="sd-label">Orders in view</div><div class="sd-value">{{ summary.order_count|default:0|intcomma }}</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sd-card sd-stat"><div class="sd-label">Completed spend</div><div class="sd-value">TZS {{ summary.total_spend|default:0|floatformat:2|intcomma }}</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sd-card sd-stat"><div class="sd-label">Contact person</div><div class="sd-value fs-6">{{ supplier.contact_person|default:"Not provided" }}</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sd-card sd-stat"><div class="sd-label">Phone</div><div class="sd-value fs-6">{{ supplier.phone|default:"Not provided" }}</div></div></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-7">
+            <section class="sd-card p-3 p-lg-4 h-100" aria-labelledby="sd-profile-title">
+                <h2 class="sd-title mb-3" id="sd-profile-title">Supplier details</h2>
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6"><div class="sd-label mb-1">Email</div><div class="text-break">{{ supplier.email|default:"Not provided" }}</div></div>
+                    <div class="col-12 col-sm-6"><div class="sd-label mb-1">Payment terms</div><div>{{ supplier.payment_terms|default:"Not specified" }}</div></div>
+                    <div class="col-12"><div class="sd-label mb-1">Address</div><div class="text-break">{{ supplier.address|default:"Not provided"|linebreaksbr }}</div></div>
+                </div>
+                <a href="{% url 'purchases:purchase_order_create' %}?supplier={{ supplier.pk }}" class="btn btn-primary mt-4"><i class="fas fa-cart-plus me-2" aria-hidden="true"></i>Create purchase order</a>
+            </section>
+        </div>
+        <div class="col-12 col-lg-5">
+            <section class="sd-card sd-filter h-100" aria-labelledby="sd-filter-title">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div><h2 class="sd-title mb-1" id="sd-filter-title">Filter purchases</h2><div class="small text-muted">There is no supplier filter on this page.</div></div>
+                    <a href="{% url 'purchases:supplier_detail' supplier.pk %}" class="btn btn-sm btn-light border">Reset</a>
+                </div>
+                {% if filter_errors %}<div class="alert alert-warning py-2" role="alert">{% for error in filter_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+                <form method="get" class="row g-3">
+                    <div class="col-6"><label class="form-label" for="sd-from">From date</label><input class="form-control" type="date" id="sd-from" name="from_date" value="{{ filter_values.from_date }}"></div>
+                    <div class="col-6"><label class="form-label" for="sd-to">To date</label><input class="form-control" type="date" id="sd-to" name="to_date" value="{{ filter_values.to_date }}"></div>
+                    <div class="col-12"><label class="form-label" for="sd-product">Item</label><select class="form-select" id="sd-product" name="product"><option value="">All items</option>{% for product in products %}<option value="{{ product.pk }}" {% if filter_values.product == product.pk|stringformat:"s" %}selected{% endif %}>{{ product.name }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label" for="sd-min">Minimum order spend</label><input class="form-control" type="number" min="0" step="0.01" id="sd-min" name="min_spend" value="{{ filter_values.min_spend }}" placeholder="0.00"></div>
+                    <div class="col-6"><label class="form-label" for="sd-max">Maximum order spend</label><input class="form-control" type="number" min="0" step="0.01" id="sd-max" name="max_spend" value="{{ filter_values.max_spend }}" placeholder="Any"></div>
+                    <div class="col-12"><button class="btn btn-primary w-100" type="submit"><i class="fas fa-filter me-2" aria-hidden="true"></i>Apply filters</button></div>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <section aria-labelledby="sd-orders-title">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
+            <div><div class="sd-eyebrow text-success">Order-by-order view</div><h2 class="sd-title mb-0" id="sd-orders-title">Completed purchases</h2></div>
+            <div class="small text-muted">{{ orders.paginator.count|default:0|intcomma }} orders · full order totals</div>
+        </div>
+        <div class="sd-card p-3 p-lg-4">
+            <div class="sd-order-table table-responsive">
+                <table class="table sd-table mb-0">
+                    <thead><tr><th>Order</th><th>Date</th><th>Invoice</th><th>Items on order</th><th class="text-end">Order total</th></tr></thead>
+                    <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td><a class="sd-order" href="{% url 'purchases:purchase_order_detail' order.pk %}">{{ order.po_number }}</a></td>
+                            <td class="text-nowrap">{{ order.order_date|date:"d M Y" }}</td>
+                            <td>{{ order.invoice_number|default:"—" }}</td>
+                            <td><div class="sd-items">{% for line in order.items.all %}{% if not forloop.first %}, {% endif %}{{ line.product.name }}{% endfor %}</div></td>
+                            <td class="text-end sd-amount">TZS {{ order.total_amount|floatformat:2|intcomma }}</td>
+                        </tr>
+                    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No completed orders match these filters.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% for order in orders %}
+            <article class="sd-mobile-order">
+                <div class="sd-mobile-order-top">
+                    <div><a class="sd-order" href="{% url 'purchases:purchase_order_detail' order.pk %}">{{ order.po_number }}</a><div class="small text-muted mt-1">{{ order.order_date|date:"d M Y" }}{% if order.invoice_number %} · {{ order.invoice_number }}{% endif %}</div></div>
+                    <div class="sd-amount text-end">TZS {{ order.total_amount|floatformat:2|intcomma }}</div>
+                </div>
+                <div class="sd-items mt-3">{% for line in order.items.all %}{% if not forloop.first %}, {% endif %}{{ line.product.name }}{% empty %}No items recorded{% endfor %}</div>
+            </article>
+            {% endfor %}
+            {% if orders.has_other_pages %}
+            <nav class="border-top mt-3 pt-3" aria-label="Order pages">
+                <ul class="pagination pagination-sm justify-content-center flex-wrap mb-0">
+                    <li class="page-item {% if not orders.has_previous %}disabled{% endif %}">
+                        {% if orders.has_previous %}<a class="page-link" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ orders.previous_page_number }}" aria-label="Previous page">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}
+                    </li>
+                    {% for page in order_page_numbers %}
+                    <li class="page-item {% if page.is_current %}active{% endif %} {% if page.is_ellipsis %}disabled{% endif %}">
+                        {% if page.is_ellipsis %}<span class="page-link" aria-hidden="true">…</span>{% elif page.is_current %}<span class="page-link" aria-current="page">{{ page.number }}</span>{% else %}<a class="page-link" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ page.number }}" aria-label="Page {{ page.number }}">{{ page.number }}</a>{% endif %}
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {% if not orders.has_next %}disabled{% endif %}">
+                        {% if orders.has_next %}<a class="page-link" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ orders.next_page_number }}" aria-label="Next page">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}
+                    </li>
+                </ul>
+                <div class="small text-muted text-center mt-2">Page {{ orders.number }} of {{ orders.paginator.num_pages }}</div>
+            </nav>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

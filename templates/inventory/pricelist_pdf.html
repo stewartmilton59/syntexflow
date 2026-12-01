@@ -1,0 +1,209 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Product Pricelist</title>
+    <style>
+        @page {
+            size: a4 portrait;
+            margin: 1.5cm;
+            margin-bottom: 2cm;
+
+            @frame footer_frame {
+                -pdf-frame-content: footer_content;
+                left: 1.5cm;
+                width: 18cm;
+                top: 27cm;
+                height: 1cm;
+            }
+        }
+
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10pt;
+            color: #1f2937;
+            line-height: 1.4;
+        }
+
+        .header-table {
+            width: 100%;
+            border-bottom: 2px double {{ company.primary_color|default:'#0d5c3a' }};
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .brand-cell {
+            vertical-align: middle;
+        }
+
+        .company-logo {
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .company-title {
+            font-size: 15pt;
+            font-weight: bold;
+            color: {{ company.primary_color|default:'#0d5c3a' }};
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        .company-details {
+            font-size: 8pt;
+            color: #4b5563;
+            margin: 2px 0 0 0;
+        }
+
+        .meta-cell {
+            text-align: right;
+            vertical-align: top;
+            font-size: 9pt;
+        }
+
+        .meta-cell td {
+            padding: 2px 5px;
+        }
+
+        .meta-label {
+            font-weight: bold;
+            color: {{ company.primary_color|default:'#0d5c3a' }};
+            text-transform: uppercase;
+        }
+
+        table.pricelist-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        table.pricelist-table th {
+            background-color: {{ company.primary_color|default:'#0d5c3a' }};
+            color: #ffffff;
+            font-size: 9pt;
+            font-weight: bold;
+            padding: 7px 6px;
+            text-transform: uppercase;
+            text-align: left;
+        }
+
+        table.pricelist-table td {
+            padding: 6px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 9pt;
+        }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-danger { color: #dc3545; }
+
+        #footer_content {
+            text-align: right;
+            font-size: 9pt;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="footer_content">
+        Page <pdf:pagenumber/> of <pdf:pagecount/>
+    </div>
+
+    <!-- Header (company information, sales receipt style) -->
+    <table class="header-table">
+        <tr>
+            <td class="brand-cell" style="width: 60%;">
+                <table>
+                    <tr>
+                        <td style="padding-right: 10px; vertical-align: middle; text-align: center;">
+                            {% if company and company.logo %}
+                        <img src="{{ company.logo.url }}" alt="Pharmacy Logo" class="company-logo">
+                            {% else %}
+                        <img src="https://res.cloudinary.com/jrhtzwfs/image/upload/v1788183343/robby_one_pharmacy.png" alt="Pharmacy Logo" class="company-logo">
+                            {% endif %}
+                        </td>
+                        <td style="vertical-align: middle;">
+                            <div class="company-title">{{ pharmacy_info.name }}</div>
+                            <div class="company-details">
+                                {{ pharmacy_info.p_o_box }}{% if pharmacy_info.location %}<br>{{ pharmacy_info.location }}{% endif %}<br>
+                                Tel: {{ pharmacy_info.phone }} | Email: {{ pharmacy_info.email }}
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+            <td class="meta-cell" style="width: 40%;">
+                <table width="100%">
+                    <tr>
+                        <td class="meta-label" width="38%">Document:</td>
+                        <td width="62%"><strong>Product Pricelist</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="meta-label" width="38%">Date:</td>
+                        <td width="62%">{{ generated_at|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="meta-label" width="38%">Price Type:</td>
+                        <td width="62%">{{ price_type_label }}</td>
+                    </tr>
+                    <tr>
+                        <td class="meta-label" width="38%">TIN:</td>
+                        <td width="62%">{{ pharmacy_info.tin }}</td>
+                    </tr>
+                    <tr>
+                        <td class="meta-label" width="38%">Products:</td>
+                        <td width="62%">{{ total_items }}</td>
+                    </tr>
+                    <tr>
+                        <td class="meta-label" width="38%">Generated By:</td>
+                        <td width="62%">{{ generated_by }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="pricelist-table">
+        <thead>
+            <tr>
+                <th width="5%">#</th>
+                <th width="25%">Brand Name</th>
+                <th width="25%">Generic Name</th>
+                <th width="13%">Pack Size</th>
+                <th width="17%">Expiry Date</th>
+                <th width="15%" class="text-right">{{ price_type_label }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td class="text-center">{{ forloop.counter }}</td>
+                <td><strong>{{ product.name }}</strong></td>
+                <td>{{ product.generic_name|default:"-" }}</td>
+                <td>{{ product.pack_size|default:"-" }}</td>
+                <td>
+                    {{ product.expiry_date|date:"d/m/Y"|default:"-" }}
+                </td>
+                <td class="text-right">
+                    {% if price_type == 'wholesale' %}
+                        {% if product.wholesale_price %}TZS {{ product.wholesale_price|floatformat:2 }}{% else %}-{% endif %}
+                    {% else %}
+                        {% if product.selling_price %}TZS {{ product.selling_price|floatformat:2 }}{% else %}-{% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center" style="padding: 20px;">No products found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>

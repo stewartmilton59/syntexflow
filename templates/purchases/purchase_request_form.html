@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}New{% endif %} Purchase Request - SyntexFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold mb-1">{% if form.instance.pk %}Edit Purchase Request #PR-{{ form.instance.id|stringformat:"04d" }}{% else %}New Purchase Request{% endif %}</h4>
+                <p class="text-muted small mb-0">Fill in details to submit item requisitions for approval</p>
+            </div>
+            <a href="{% url 'purchases:purchase_request_list' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-1"></i> Back to List
+            </a>
+        </div>
+
+        <form method="post" id="purchaseRequestForm">
+            {% csrf_token %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent fw-semibold">General Information</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Target Supplier (Optional)</label>
+                            {{ form.supplier }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Reason / Notes</label>
+                            {{ form.notes }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requested Items Table -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center fw-semibold">
+                    <span>Requested Items</span>
+                    <button type="button" class="btn btn-sm btn-primary" id="addItemRow">
+                        <i class="fas fa-plus me-1"></i> Add Item
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle" id="itemsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 45%;">Product</th>
+                                    <th style="width: 20%;">Quantity</th>
+                                    <th style="width: 20%;">Est. Unit Price (TZS)</th>
+                                    <th style="width: 10%;">Total (TZS)</th>
+                                    <th style="width: 5%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemsTableBody">
+                                <tr class="item-row">
+                                    <td>
+<select name="product[]" class="form-select select2 product-select" required>
+    <option value="">Select Product...</option>
+    {% for product in products %}
+        <!-- Updated to use purchase_price and current_stock -->
+        <option value="{{ product.id }}" data-price="{{ product.purchase_price }}">{{ product.name }} (Stock: {{ product.current_stock }})</option>
+    {% endfor %}
+</select>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" name="unit_price[]" class="form-control price-input" placeholder="0.00" required>
+                                    </td>
+                                    <td class="row-total fw-semibold text-end">0</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-end align-items-center gap-3">
+                    <span class="text-muted">Estimated Grand Total:</span>
+                    <h4 class="fw-bold mb-0 text-primary"><span id="grandTotal">TZS 0</span></h4>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'purchases:purchase_request_list' %}" class="btn btn-outline-primary">Cancel</a>
+                <button type="submit" class="btn btn-primary px-4">Submit Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function formatWithCommas(x) {
+        return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    $(document).ready(function() {
+        function calculateTotals() {
+            let grandTotal = 0;
+            $('#itemsTableBody tr').each(function() {
+                const qty = parseFloat($(this).find('.qty-input').val()) || 0;
+                const price = parseFloat($(this).find('.price-input').val()) || 0;
+                const total = qty * price;
+                $(this).find('.row-total').text('TZS ' + formatWithCommas(total.toFixed(2)));
+                grandTotal += total;
+            });
+            $('#grandTotal').text('TZS ' + formatWithCommas(grandTotal.toFixed(2)));
+        }
+
+        $(document).off('change.purchaseRequest', '.product-select').on('change.purchaseRequest', '.product-select', function() {
+            const price = $(this).find(':selected').data('price');
+            if (price) {
+                $(this).closest('tr').find('.price-input').val(price);
+            }
+            calculateTotals();
+        });
+
+        $(document).off('input.purchaseRequest', '.qty-input, .price-input').on('input.purchaseRequest', '.qty-input, .price-input', function() {
+            calculateTotals();
+        });
+
+        $('#addItemRow').on('click', function() {
+            const firstRow = $('#itemsTableBody tr:first').clone();
+            firstRow.find('input').val('');
+            firstRow.find('.qty-input').val(1);
+            firstRow.find('.row-total').text('TZS 0');
+            firstRow.find('.select2-container').remove();
+            $('#itemsTableBody').append(firstRow);
+            firstRow.find('.select2').select2({ theme: 'bootstrap-5', width: '100%' });
+        });
+
+        $(document).off('click.purchaseRequest', '.remove-row').on('click.purchaseRequest', '.remove-row', function() {
+            if ($('#itemsTableBody tr').length > 1) {
+                $(this).closest('tr').remove();
+                calculateTotals();
+            }
+        });
+    });
+</script>
+{% endblock %}

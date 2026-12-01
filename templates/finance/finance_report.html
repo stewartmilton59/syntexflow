@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Finance Report - AgentFlow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h4 class="mb-1"><i class="fas fa-book-open me-2 text-primary"></i>Finance Report</h4>
+            <p class="text-muted small mb-0">Daily sales revenue and credit repayments against expenses.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'finance:finance_report_pdf' %}?from_date={{ start|date:'Y-m-d' }}&to_date={{ end|date:'Y-m-d' }}"
+               class="btn btn-outline-danger" target="_blank">
+                <i class="fas fa-file-pdf me-1"></i> Export PDF
+            </a>
+            <a href="{% url 'finance:finance_report_excel' %}?from_date={{ start|date:'Y-m-d' }}&to_date={{ end|date:'Y-m-d' }}"
+               class="btn btn-outline-success">
+                <i class="fas fa-file-excel me-1"></i> Export Excel
+            </a>
+            <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-primary">
+                <i class="fas fa-chart-pie me-1"></i> Profit &amp; Loss
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Sales Revenue</div>
+                    <h3 class="fw-bold mb-0" style="color: var(--brand-green, #1A6C35);">{{ currency_symbol }} {{ totals.revenue|floatformat:2|intcomma }}</h3>
+                    <small class="text-muted">{{ totals.sales_count|intcomma }} completed sale{{ totals.sales_count|pluralize }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Total Expenses</div>
+                    <h3 class="fw-bold mb-0" style="color: var(--brand-gold, #CDAB52);">{{ currency_symbol }} {{ totals.expenses|floatformat:2|intcomma }}</h3>
+                    <small class="text-muted">{{ totals.expense_count|intcomma }} expense record{{ totals.expense_count|pluralize }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Net Cash Flow</div>
+                    <h3 class="fw-bold mb-0 {% if totals.net < 0 %}text-danger{% else %}text-success{% endif %}">
+                        {{ currency_symbol }} {{ totals.net|floatformat:2|intcomma }}
+                    </h3>
+                    <small class="text-muted">Revenue + credit paid &minus; expenses</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Margin</div>
+                    <h3 class="fw-bold mb-0" style="color: var(--brand-navy, #0E2F54);">{{ totals.margin|floatformat:1 }}%</h3>
+                    <small class="text-muted">{{ start|date:"d M Y" }} &ndash; {{ end|date:"d M Y" }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Credit position clarifies the cash-flow calculation above. -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Credit Given (period)</div>
+                    <h4 class="fw-bold mb-0 text-primary">{{ currency_symbol }} {{ credit_given|floatformat:2|intcomma }}</h4>
+                    <small class="text-muted">Credit issued in this report date range</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Credit Collected (period)</div>
+                    <h4 class="fw-bold mb-0 text-success">{{ currency_symbol }} {{ credit_collected|floatformat:2|intcomma }}</h4>
+                    <small class="text-muted">Repayments received in this report date range</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-uppercase text-muted small fw-bold">Credit Outstanding</div>
+                    <h4 class="fw-bold mb-0 text-danger">{{ currency_symbol }} {{ credit_outstanding|floatformat:2|intcomma }}</h4>
+                    <small class="text-muted">Remaining customer balances as of today</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">From Date</label>
+                    <input type="date" name="from_date" value="{{ start|date:'Y-m-d' }}" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">To Date</label>
+                    <input type="date" name="to_date" value="{{ end|date:'Y-m-d' }}" class="form-control">
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-50"><i class="fas fa-filter me-1"></i> Filter</button>
+                    <a href="{% url 'finance:finance_report' %}" class="btn btn-secondary w-50">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0"><i class="fas fa-chart-column me-2"></i>Sales, Credit Paid &amp; Expenses (last 30 days in range)</h5>
+        </div>
+        <div class="card-body">
+            <canvas id="financeReportChart" height="90"></canvas>
+        </div>
+    </div>
+
+    <!-- Daily Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header">
+            <h5 class="card-title mb-0"><i class="fas fa-table me-2"></i>Daily Breakdown</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th class="text-center">Sales</th>
+                            <th class="text-end">Sales Revenue</th>
+                            <th class="text-end">Credit Paid</th>
+                            <th class="text-center">Expenses</th>
+                            <th class="text-end">Total Expenses</th>
+                            <th class="text-end">Net Cash Flow</th>
+                            <th class="text-end">Margin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td><strong>{{ row.date|date:"D, d M Y" }}</strong></td>
+                            <td class="text-center">{{ row.sales_count }}</td>
+                            <td class="text-end text-success fw-bold">{{ currency_symbol }} {{ row.revenue|floatformat:2|intcomma }}</td>
+                            <td class="text-end text-info">{{ currency_symbol }} {{ row.credit_paid|floatformat:2|intcomma }}</td>
+                            <td class="text-center">{{ row.expense_count }}</td>
+                            <td class="text-end" style="color: var(--brand-maroon, #4D1018);">{{ currency_symbol }} {{ row.expenses|floatformat:2|intcomma }}</td>
+                            <td class="text-end fw-bold {% if row.net < 0 %}text-danger{% else %}text-success{% endif %}">
+                                {{ currency_symbol }} {{ row.net|floatformat:2|intcomma }}
+                            </td>
+                            <td class="text-end">
+                                {% if row.cash_inflow %}{% widthratio row.net row.cash_inflow 100 %}%{% else %}&mdash;{% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="fas fa-inbox fa-2x mb-3"></i>
+                                <p class="mb-0">No sales, credit repayments, or expenses recorded in this period.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if rows %}
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td class="text-end">TOTAL</td>
+                            <td class="text-center">{{ totals.sales_count|intcomma }}</td>
+                            <td class="text-end text-success">{{ currency_symbol }} {{ totals.revenue|floatformat:2|intcomma }}</td>
+                            <td class="text-end text-info">{{ currency_symbol }} {{ totals.credit_paid|floatformat:2|intcomma }}</td>
+                            <td class="text-center">{{ totals.expense_count|intcomma }}</td>
+                            <td class="text-end">{{ currency_symbol }} {{ totals.expenses|floatformat:2|intcomma }}</td>
+                            <td class="text-end {% if totals.net < 0 %}text-danger{% else %}text-success{% endif %}">{{ currency_symbol }} {{ totals.net|floatformat:2|intcomma }}</td>
+                            <td class="text-end">{{ totals.margin|floatformat:1 }}%</td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ chart_labels|json_script:"finance-chart-labels" }}
+{{ chart_revenue|json_script:"finance-chart-revenue" }}
+{{ chart_credit_paid|json_script:"finance-chart-credit-paid" }}
+{{ chart_expenses|json_script:"finance-chart-expenses" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var canvas = document.getElementById('financeReportChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    var labels = JSON.parse(document.getElementById('finance-chart-labels').textContent);
+    var revenue = JSON.parse(document.getElementById('finance-chart-revenue').textContent);
+    var creditPaid = JSON.parse(document.getElementById('finance-chart-credit-paid').textContent);
+    var expenses = JSON.parse(document.getElementById('finance-chart-expenses').textContent);
+    new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Sales Revenue',
+                    data: revenue,
+                    backgroundColor: '#1A6C35',
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Credit Paid',
+                    data: creditPaid,
+                    backgroundColor: '#0E2F54',
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Expenses',
+                    data: expenses,
+                    backgroundColor: '#CDAB52',
+                    borderRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true, ticks: { callback: function (v) { return v.toLocaleString(); } } }
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}

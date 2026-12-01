@@ -1,0 +1,160 @@
+{% load humanize %}<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Expense {{ expense.expense_number }}</title>
+    <style>
+        @page {
+            size: letter portrait;
+            margin: 18mm 16mm 18mm 16mm;
+
+            @frame footer_frame {
+                -pdf-frame-content: footer_content;
+                left: 16mm;
+                bottom: 6mm;
+                right: 16mm;
+                height: 10mm;
+            }
+        }
+
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10pt;
+            color: #333333;
+        }
+
+        .company-name {
+            font-size: 16pt;
+            font-weight: bold;
+            color: {{ company_info.primary_color|default:'#0D5C3A' }};
+            margin-bottom: 2px;
+        }
+
+        .company-meta {
+            font-size: 8.5pt;
+            color: #666666;
+            margin-bottom: 14px;
+        }
+
+        .doc-title {
+            font-size: 15pt;
+            font-weight: bold;
+            color: {{ company_info.primary_color|default:'#0D5C3A' }};
+            border-bottom: 2px solid {{ company_info.primary_color|default:'#0D5C3A' }};
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+
+        table.detail {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.detail td {
+            padding: 7px 8px;
+            border: 1px solid #e5e7eb;
+            font-size: 10pt;
+        }
+
+        table.detail td.label {
+            width: 32%;
+            background-color: #f3f4f6;
+            font-weight: bold;
+            color: #444444;
+        }
+
+        .amount-box {
+            margin-top: 18px;
+            background-color: #e6f0ec;
+            border: 2px solid {{ company_info.primary_color|default:'#0D5C3A' }};
+            padding: 12px 14px;
+            font-size: 13pt;
+            font-weight: bold;
+            color: {{ company_info.primary_color|default:'#0D5C3A' }};
+        }
+
+        .notes {
+            margin-top: 16px;
+            font-size: 9.5pt;
+            color: #555555;
+        }
+
+        .signature {
+            margin-top: 40px;
+            font-size: 9pt;
+            color: #555555;
+        }
+
+        #footer_content {
+            text-align: right;
+            font-size: 8pt;
+            color: #666666;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="company-name">{{ company_info.name }}</div>
+    <div class="company-meta">
+        {% if company_info.address %}{{ company_info.address }}<br>{% endif %}
+        {% if company_info.phone %}Tel: {{ company_info.phone }}{% endif %}
+        {% if company_info.email %} &nbsp;|&nbsp; {{ company_info.email }}{% endif %}
+        {% if company_info.tin %}<br>TIN: {{ company_info.tin }}{% endif %}
+    </div>
+
+    <div class="doc-title">Expense Voucher</div>
+
+    <table class="detail">
+        <tr>
+            <td class="label">Expense No.</td>
+            <td>{{ expense.expense_number }}</td>
+        </tr>
+        <tr>
+            <td class="label">Expense Date</td>
+            <td>{{ expense.expense_date|date:"d/m/Y" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Category</td>
+            <td>{{ expense.category.name|default:"Uncategorized" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Description</td>
+            <td>{{ expense.description|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Payment Method</td>
+            <td>{{ expense.get_payment_method_display }}</td>
+        </tr>
+        <tr>
+            <td class="label">Paid To</td>
+            <td>{{ expense.paid_to|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Reference / Receipt No.</td>
+            <td>{{ expense.reference_number|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Recorded By</td>
+            <td>{% if expense.created_by %}{{ expense.created_by.get_full_name|default:expense.created_by.username }}{% else %}-{% endif %}</td>
+        </tr>
+    </table>
+
+    <div class="amount-box">
+        Amount: {{ company_info.currency_symbol }} {{ expense.amount|floatformat:2|intcomma }}
+    </div>
+
+    {% if expense.notes %}
+    <div class="notes"><strong>Notes:</strong> {{ expense.notes }}</div>
+    {% endif %}
+
+    <div class="signature">
+        Prepared By: {{ generated_by }} &nbsp;&nbsp;&nbsp;&nbsp;
+        Signature: ______________________________
+    </div>
+
+    <div id="footer_content">
+        Generated {{ generated_at|date:"d/m/Y H:i" }} &nbsp;|&nbsp; Page <pdf:pagenumber /> of <pdf:pagecount />
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,422 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Product Audit - {{ pharmacy_info.name }}</title>
+    <style>
+        :root {
+            --primary-green: {{ company.primary_color|default:'#0d5c3a' }};
+            --primary-green-dark: {{ company.primary_color|default:'#073b24' }};
+            --primary-green-light: #f0f7f3;
+            --accent-green: #146c43;
+            --border-color: #bcdbc8;
+            --text-dark: #1f2937;
+        }
+
+        * { box-sizing: border-box; }
+
+        @page { size: A4 landscape; margin: 0; }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f6f8;
+        }
+
+        .page-container {
+            max-width: 1000px;
+            min-height: 175mm;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .content-body { flex-grow: 1; }
+
+        .no-print {
+            max-width: 1000px;
+            margin: 0 auto 15px auto;
+            text-align: right;
+        }
+
+        .btn-print {
+            padding: 10px 24px;
+            background-color: var(--primary-green);
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(13, 92, 58, 0.3);
+        }
+
+        .btn-print:hover { background-color: var(--primary-green-dark); }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px double var(--primary-green);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .company-logo { max-width: 80px; height: auto; }
+
+        .company-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-green);
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .company-details {
+            font-size: 11px;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+
+        .meta-table {
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .meta-table td {
+            padding: 2px 8px;
+            text-align: right;
+        }
+
+        .meta-table td.label {
+            font-weight: bold;
+            color: var(--primary-green);
+            text-transform: uppercase;
+        }
+
+        .report-title-box {
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--primary-green);
+            background-color: var(--primary-green-light);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 2px;
+        }
+
+        .report-title { font-size: 16px; font-weight: bold; color: var(--primary-green); }
+
+        .report-subtitle { font-size: 11px; color: #4b5563; margin-top: 4px; }
+
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+
+        .audit-table th {
+            background-color: var(--primary-green);
+            color: #ffffff;
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 8px 4px;
+            border: 1px solid var(--primary-green);
+        }
+
+        .audit-table td {
+            font-size: 9px;
+            padding: 6px 4px;
+            border-bottom: 1px solid var(--border-color);
+            border-left: 1px solid #e5e7eb;
+            border-right: 1px solid #e5e7eb;
+            color: #1f2937;
+        }
+
+        .audit-table tbody tr:nth-child(even) { background-color: #fafdfb; }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+
+        .summary-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 2px solid var(--primary-green);
+        }
+
+        .summary-box {
+            border: 1px solid var(--border-color);
+            background-color: var(--primary-green-light);
+            padding: 12px 16px;
+            border-radius: 4px;
+            min-width: 220px;
+        }
+
+        .summary-box h4 {
+            margin: 0 0 8px 0;
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--primary-green);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            padding: 2px 0;
+        }
+
+        .summary-row.total {
+            font-weight: bold;
+            font-size: 12px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 4px;
+            margin-top: 4px;
+            color: var(--primary-green);
+        }
+
+        .footer-section {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .payment-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--primary-green);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 12px;
+        }
+
+        .bank-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .bank-card {
+            border: 1px solid var(--border-color);
+            background-color: var(--primary-green-light);
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .bank-name {
+            font-weight: bold;
+            color: var(--primary-green);
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        @media print {
+            @page { margin: 0; }
+
+            body {
+                padding: 12mm 15mm;
+                background-color: #ffffff;
+                margin: 0;
+            }
+
+            .no-print { display: none !important; }
+
+            .page-container {
+                box-shadow: none;
+                padding: 0;
+                width: 100%;
+                max-width: 100%;
+                min-height: 0;
+            }
+
+            .audit-table th {
+                background-color: var(--primary-green) !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .report-title-box, .bank-card, .summary-box, .audit-table tbody tr:nth-child(even) {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            thead { display: table-header-group; }
+            tr { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn-print">
+            <i class="fas fa-print"></i> Print Audit
+        </button>
+    </div>
+
+    <div class="page-container">
+
+        <div class="content-body">
+
+            <!-- Header Section -->
+            <div class="header-container">
+                <div class="brand-section">
+                    {% if company and company.logo %}
+                        <img src="{{ company.logo.url }}" alt="Pharmacy Logo" class="company-logo">
+                    {% else %}
+                        <img src="{% static 'img/logo.png' %}" alt="Pharmacy Logo" class="company-logo">
+                    {% endif %}
+                    <div>
+                        <div class="company-title">{{ pharmacy_info.name }}</div>
+                        <div class="company-details">
+                            {% if pharmacy_info.p_o_box %}P.O.BOX {{ pharmacy_info.p_o_box }}{% endif %}
+                            {% if pharmacy_info.location %}, {{ pharmacy_info.location }}{% endif %}<br>
+                            Tel: {{ pharmacy_info.phone }} | Email: {{ pharmacy_info.email }}
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <table class="meta-table">
+                        <tr>
+                            <td class="label">Date:</td>
+                            <td>{{ report_date }}</td>
+                        </tr>
+                        <tr>
+                            <td class="label">Report:</td>
+                            <td><strong>PRODUCT AUDIT</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="label">TIN:</td>
+                            <td>{{ pharmacy_info.tin }}</td>
+                        </tr>
+                        <tr>
+                            <td class="label">Total Products:</td>
+                            <td>{{ products|length }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Report Info Box -->
+            <div class="report-title-box">
+                <div class="report-title">Product Audit Report</div>
+                <div class="report-subtitle">
+                    Generated by: {{ generated_by }}
+                    {% if search %} | Name/SKU: {{ search }}{% endif %}
+                    {% if min_price %} | Min Retail Price: {{ min_price }}{% endif %}
+                    {% if max_price %} | Max Retail Price: {{ max_price }}{% endif %}
+                </div>
+            </div>
+
+            <!-- Audit Table (no stock quantity) -->
+            <table class="audit-table">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 3%;">#</th>
+                        <th style="width: 11%;">BRAND NAME</th>
+                        <th style="width: 9%;">GENERIC</th>
+                        <th style="width: 7%;">SKU</th>
+                        <th style="width: 7%;">QUANTITY</th>
+                        <th style="width: 7%;">TYPE</th>
+                        <th style="width: 7%;">PACK SIZE</th>
+                        <th style="width: 6%;">BATCH</th>
+                        <th style="width: 7%;">MFG DATE</th>
+                        <th style="width: 7%;">EXP DATE</th>
+                        <th class="text-right" style="width: 6%;">BUYING</th>
+                        <th class="text-right" style="width: 6%;">RETAIL</th>
+                        <th class="text-right" style="width: 7%;">WHOLESALE</th>
+                        <th class="text-center" style="width: 6%;">PRESC</th>
+                        <th style="width: 11%;">STORE QUANTITY</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td><strong>{{ product.name }}</strong></td>
+                        <td>{{ product.generic_name|default:"-" }}</td>
+                        <td>{{ product.sku }}</td>
+                        <td>{{ product.category.name|default:"-" }}</td>
+                        <td>{{ product.get_product_type_display }}</td>
+                        <td>{{ product.pack_size|default:"-" }}</td>
+                        <td class="text-center">{{ product.batch_number|default:"-" }}</td>
+                        <td class="text-center">{{ product.manufacturing_date|date:"d/m/Y"|default:"-" }}</td>
+                        <td class="text-center">{{ product.expiry_date|date:"d/m/Y"|default:"-" }}</td>
+                        <td class="text-right">{{ product.purchase_price|floatformat:0|intcomma }}</td>
+                        <td class="text-right">{{ product.selling_price|floatformat:0|intcomma }}</td>
+                        <td class="text-right">{{ product.wholesale_price|floatformat:0|intcomma|default:"-" }}</td>
+                        <td class="text-center">
+                            {% if product.is_controlled %}CTRL{% elif product.prescription_required == 'prescription' %}RX{% else %}OTC{% endif %}
+                        </td>
+                        <td>{{ product.ingredients|default:"-"|truncatechars:40 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="15" class="text-center" style="padding: 30px; color: #6b7280;">
+                            No products found for the selected criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Summary -->
+            <div class="summary-wrapper">
+                <div class="summary-box">
+                    <h4>Audit Summary</h4>
+                    <div class="summary-row"><span>Total Products</span><span>{{ products|length }}</span></div>
+                    <div class="summary-row total"><span>Total Retail Value</span><span>TZS {{ total_retail_value|floatformat:2|intcomma }}</span></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer Anchored to Bottom -->
+        <div class="footer-section">
+            <!--<div class="payment-title">You Can Pay On Cash Or Bank Account</div>-->
+            <!--<div class="bank-grid">-->
+            <!--    {% for bank in bank_accounts %}-->
+            <!--    <div class="bank-card">-->
+            <!--        <div class="bank-name">{{ bank.bank_name }}</div>-->
+            <!--        <div><strong>ACCOUNT NAME:</strong> {{ bank.account_name }}</div>-->
+            <!--        <div><strong>ACCOUNT NO:</strong> {{ bank.account_number }}</div>-->
+            <!--    </div>-->
+            <!--    {% endfor %}-->
+            <!--</div>-->
+            <!--<div style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed var(--border-color); font-size: 11px; color: #6b7280;">-->
+            <!--    <strong>Commercial Terms:</strong><br>-->
+            <!--    1. All goods remain the property of {{ pharmacy_info.name }} until fully paid.<br>-->
+            <!--    2. No returns accepted after 7 days from the date of delivery.<br>-->
+            <!--    3. Shortage claims must be reported within 48 hours of receipt.<br>-->
+            <!--    4. Payment terms are strictly 30 days from invoice date unless otherwise agreed.-->
+            <!--</div>-->
+        </div>
+
+    </div>
+
+</body>
+</html>
